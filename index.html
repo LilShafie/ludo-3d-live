@@ -1,0 +1,2813 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ludo 3D TikTok LIVE - Dual Screen Edition</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+
+  <!-- ========================================================================
+       [CSS SECTION] STYLING, ANIMASI HUD, POPUP 3D, DAN TICKER
+       ======================================================================== -->
+  <style>
+    /* 1. Reset & Layout Dasar */
+    * { box-sizing: border-box; user-select: none; }
+    body {
+      margin: 0;
+      background: #070b12;
+      color: #ffffff;
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      overflow: hidden;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+    }
+    .font-game { font-family: 'Fredoka', sans-serif; }
+
+    /* 2. Panggung Vertikal 9:16 untuk TikTok LIVE */
+    #stream-stage {
+      position: relative;
+      width: 100vw;
+      max-width: 540px;
+      height: 100vh;
+      max-height: 960px;
+      aspect-ratio: 9 / 16;
+      background: #87ceeb;
+      overflow: hidden;
+      border-radius: 18px;
+      box-shadow: 0 0 60px rgba(0, 0, 0, 0.92), 0 0 0 1px rgba(255, 255, 255, 0.16);
+    }
+    /* Mode HD Full Resolution (Tajam untuk Window Capture & Browser Source 1080x1920) */
+    #stream-stage.hd-crisp-mode {
+      max-width: min(100vw, 56.25vh);
+      max-height: 100vh;
+      border-radius: 0;
+      box-shadow: none;
+    }
+    @media (min-width: 900px) and (min-height: 1500px) {
+      #stream-stage {
+        max-width: 1080px;
+        max-height: 1920px;
+        border-radius: 0;
+      }
+    }
+    @media (max-width: 500px) {
+      #stream-stage { max-width: 100vw; max-height: 100vh; border-radius: 0; }
+    }
+    #three-container { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 1; }
+    #three-container canvas { display: block; width: 100% !important; height: 100% !important; }
+    #overlay-2d { position: absolute; inset: 0; pointer-events: none; z-index: 5; overflow: hidden; }
+
+    /* 3. Label 2D Proyeksi 3D (Nametag Pion, Label Event, Floating Score) */
+    .pawn-tag {
+      position: absolute;
+      transform: translate(-50%, -100%);
+      white-space: nowrap;
+      font-size: 9.5px;
+      font-weight: 800;
+      padding: 2px 6px;
+      border-radius: 7px;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.85);
+      transition: opacity 0.12s;
+    }
+    .hazard-tag {
+      position: absolute;
+      transform: translate(-50%, -100%);
+      white-space: nowrap;
+      font-size: 9px;
+      font-weight: 800;
+      padding: 2px 6px;
+      border-radius: 6px;
+      background: rgba(15, 23, 42, 0.92);
+      border: 1px solid rgba(250, 204, 21, 0.75);
+      color: #fef08a;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.9);
+      pointer-events: none;
+    }
+    .float-score {
+      position: absolute;
+      transform: translate(-50%, -100%);
+      font-family: 'Fredoka', sans-serif;
+      font-weight: 700;
+      font-size: 15px;
+      text-shadow: 0 2px 5px rgba(0, 0, 0, 0.95);
+      animation: floatUp 1.5s forwards ease-out;
+    }
+    @keyframes floatUp {
+      0% { opacity: 1; transform: translate(-50%, -80%) scale(0.85); }
+      30% { opacity: 1; transform: translate(-50%, -135%) scale(1.1); }
+      100% { opacity: 0; transform: translate(-50%, -220%) scale(0.95); }
+    }
+
+    /* 4. Glassmorphism & Animasi Notifikasi HUD */
+    .glass-slim {
+      background: rgba(11, 16, 26, 0.78);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+    }
+    @keyframes flashDrop {
+      0% { transform: scale(0.84) translateY(-6px); opacity: 0; }
+      16% { transform: scale(1.03) translateY(0); opacity: 1; }
+      84% { transform: scale(1) translateY(0); opacity: 1; }
+      100% { transform: scale(0.95) translateY(-6px); opacity: 0; }
+    }
+    .flash-banner { animation: flashDrop 3.2s forwards cubic-bezier(0.22, 1, 0.36, 1); }
+
+    @keyframes spotlightPop {
+      0% { opacity: 0; transform: scale(0.68) translateY(14px); }
+      14% { opacity: 1; transform: scale(1.05) translateY(0); }
+      22% { opacity: 1; transform: scale(1) translateY(0); }
+      82% { opacity: 1; transform: scale(1) translateY(0); }
+      100% { opacity: 0; transform: scale(0.92) translateY(-12px); }
+    }
+    .center-spotlight-card {
+      pointer-events: none;
+      background: linear-gradient(135deg, rgba(15, 23, 42, 0.94), rgba(30, 41, 59, 0.92));
+      border: 2px solid rgba(250, 204, 21, 0.85);
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.85), 0 0 24px rgba(250, 204, 21, 0.25);
+      animation: spotlightPop 2.8s forwards cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    @keyframes feedSlideIn {
+      0% { opacity: 0; transform: translateX(-24px) scale(0.86); }
+      14% { opacity: 1; transform: translateX(4px) scale(1.03); }
+      24% { opacity: 1; transform: translateX(0) scale(1); }
+      84% { opacity: 1; transform: translateX(0) scale(1); }
+      100% { opacity: 0; transform: translateY(-10px) scale(0.94); }
+    }
+    @keyframes iconBounce {
+      0%, 100% { transform: translateY(0) rotate(0deg) scale(1); }
+      35% { transform: translateY(-3px) rotate(-10deg) scale(1.18); }
+      70% { transform: translateY(0) rotate(8deg) scale(1.05); }
+    }
+    @keyframes shimmerSweep {
+      0% { transform: translateX(-120%) skewX(-20deg); }
+      100% { transform: translateX(260%) skewX(-20deg); }
+    }
+    .activity-toast {
+      position: relative;
+      overflow: hidden;
+      animation: feedSlideIn 4.6s forwards cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .activity-toast::after {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; width: 35%; height: 100%;
+      background: linear-gradient(90deg, transparent, rgba(255,255,255,0.22), transparent);
+      animation: shimmerSweep 1.6s ease-out 0.15s 1;
+      pointer-events: none;
+    }
+    .toast-icon-anim {
+      display: inline-flex;
+      animation: iconBounce 1.1s ease-in-out 2;
+    }
+
+    @keyframes tickerDown {
+      0% { opacity: 0; transform: translateY(-10px); }
+      15% { opacity: 1; transform: translateY(0); }
+      85% { opacity: 1; transform: translateY(0); }
+      100% { opacity: 0; transform: translateY(10px); }
+    }
+    .ticker-line { animation: tickerDown 3.2s ease-in-out forwards; }
+  </style>
+</head>
+<body>
+
+  <!-- ========================================================================
+       [HTML SECTION 1] LAYAR PENONTON (VIEWER STAGE - UNTUK TIKTOK LIVE STUDIO)
+       ======================================================================== -->
+  <div id="stream-stage">
+    <!-- Canvas 3D Three.js & Layer Nametag 2D -->
+    <div id="three-container"></div>
+    <div id="overlay-2d"></div>
+
+    <!-- HUD ATAS PENONTON: Status Giliran, Roster P1-P8, Top 4 Juara, & Activity Feed -->
+    <div class="absolute top-0 left-0 right-0 p-2 z-10 pointer-events-none flex flex-col gap-1.5">
+      <!-- Bar Status Utama -->
+      <div class="glass-slim rounded-xl px-2.5 py-1.5 flex items-center justify-between shadow-lg">
+        <div class="flex items-center gap-1.5 min-w-0">
+          <span id="live-dot" class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse flex-shrink-0"></span>
+          <span id="active-turn-pill" class="text-[10px] font-extrabold text-white truncate">Giliran: P1 - Bot Merah</span>
+        </div>
+
+        <div class="flex items-center gap-1 pointer-events-auto flex-shrink-0">
+          <span id="scene-badge" class="hidden sm:inline-block bg-white/10 text-cyan-200 px-1.5 py-0.5 rounded-md text-[8.5px] font-bold">🏖️ Pantai</span>
+          <span id="event-countdown-pill" title="Giliran menuju Event Random" class="bg-purple-600/85 text-white px-1.5 py-0.5 rounded-md text-[8.5px] font-extrabold">⚡10</span>
+          <span id="hazard-count-pill" title="Event Aktif (Maks 5)" class="bg-amber-600/85 text-white px-1.5 py-0.5 rounded-md text-[8.5px] font-extrabold">⚠️0/5</span>
+          <button id="btn-hd-mode" title="Mode Tajam 1080p HD (Anti-Blur Window Capture)" class="bg-emerald-600 hover:bg-emerald-500 text-white px-1.5 py-0.5 rounded-md text-[8.5px] font-black">📺 HD</button>
+          <button id="btn-sound" title="Suara Game" class="bg-white/15 hover:bg-white/25 text-white px-1.5 py-0.5 rounded-md text-[9px] font-extrabold">🔊</button>
+          <button id="btn-open-admin" title="Buka Layar Admin Terpisah (Tidak Tampil di Penonton)" class="bg-indigo-600 hover:bg-indigo-500 text-white px-2 py-0.5 rounded-md text-[9px] font-extrabold shadow">
+            🖥️ Admin
+          </button>
+        </div>
+      </div>
+
+      <!-- Daftar Pemain Aktif P1 - P8 -->
+      <div id="player-roster-strip" class="flex flex-wrap items-center justify-center gap-1 px-0.5"></div>
+
+      <!-- Peringatan Ketik "R" / "Roll" -->
+      <div id="roll-prompt-slot" class="flex justify-center"></div>
+
+      <!-- Banner Notifikasi Event & Aksi -->
+      <div id="flash-banner-slot" class="flex flex-col items-center"></div>
+
+      <!-- Pojok Kiri Atas: Top 4 Leaderboard Pemenang & Feed Aktivitas Real-time -->
+      <div class="flex flex-col items-start gap-1.5 px-0.5 mt-0.5 pointer-events-none">
+        <div id="top-winners-box" class="glass-slim rounded-xl px-2.5 py-1.5 border border-amber-400/40 shadow-lg w-[176px]">
+          <div class="flex items-center justify-between text-[8.5px] font-black text-amber-300 uppercase tracking-wider border-b border-white/10 pb-0.5 mb-1">
+            <span>🏆 TOP 4 JUARA</span>
+            <span class="text-white/50">WIN</span>
+          </div>
+          <div id="top-winners-list" class="flex flex-col gap-0.5 text-[9px] font-extrabold text-white/90">
+            <div class="text-[8.5px] text-white/45 italic">Belum ada pemenang</div>
+          </div>
+        </div>
+
+        <div id="activity-feed-stack" class="flex flex-col items-start gap-1 max-w-[92%]"></div>
+      </div>
+    </div>
+
+    <!-- SPOTLIGHT TENGAH LAYAR (Untuk Join, Gift, & Kejadian Besar) -->
+    <div id="center-spotlight-slot" class="absolute inset-x-3 top-[38%] -translate-y-1/2 z-20 pointer-events-none flex flex-col items-center justify-center"></div>
+
+    <!-- HUD BAWAH PENONTON: Panduan Join/Pisang & Ticker Skill 1 Baris -->
+    <div id="viewer-bottom-hud" class="absolute left-2.5 bottom-2.5 right-2.5 pointer-events-none z-10">
+      <div class="glass-slim rounded-2xl px-3 py-1.5 shadow-xl border-white/15 flex flex-col gap-1">
+        <div class="flex items-center justify-between gap-1 text-[9.5px] font-extrabold text-white">
+          <span class="truncate">🎮 Ketik <span class="bg-emerald-500/30 border border-emerald-400/50 text-emerald-200 px-1 rounded">JOIN / IKUT</span> main</span>
+          <span class="text-white/30">•</span>
+          <span class="truncate">🍌 Ketik <span class="bg-amber-500/30 border border-amber-400/50 text-amber-200 px-1 rounded">p1 - p8</span> kepleset</span>
+        </div>
+        <div class="h-4 overflow-hidden flex items-center justify-center border-t border-white/10 pt-0.5">
+          <div id="skill-ticker-slot" class="text-[9.5px] font-extrabold text-amber-200 truncate text-center"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- OVERLAY PODIUM PEMENANG RONDE -->
+    <div id="winner-overlay" class="hidden absolute inset-0 bg-black/75 backdrop-blur-sm z-30 flex flex-col items-center justify-center p-6 text-center">
+      <div class="glass-slim rounded-3xl p-6 w-full max-w-xs border-2 border-amber-400 shadow-2xl">
+        <div class="text-4xl mb-2">🏆👑🎲</div>
+        <div id="winner-team-badge" class="text-[11px] font-extrabold uppercase tracking-widest text-amber-300">TIM MERAH JUARA!</div>
+        <h2 id="winner-name" class="font-game text-2xl font-bold text-white mt-1 mb-1 break-words">Pemain</h2>
+        <p id="winner-bonus-text" class="text-xs font-extrabold text-emerald-300 mb-3">+1 Poin Menang Tim!</p>
+        <div class="bg-white/10 rounded-xl p-2.5 text-xs font-bold text-cyan-200">
+          Ronde & latar baru dalam <span id="restart-countdown" class="font-game text-base text-white">5</span> detik...
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================================
+       [HTML SECTION 2] LAYAR ADMIN & MODERATOR TERPISAH (?mode=admin)
+       ======================================================================== -->
+  <div id="admin-dashboard" class="hidden w-full max-w-lg h-screen bg-[#090d16] text-white flex flex-col p-3 gap-2.5 overflow-y-auto border-x border-white/10">
+    <!-- Header Panel Admin -->
+    <div class="glass-slim rounded-2xl p-3 flex items-center justify-between border-amber-400/30">
+      <div>
+        <div class="flex items-center gap-2">
+          <span class="text-xs font-black text-amber-400">🛠️ LAYAR ADMIN & MODERATOR</span>
+          <span id="admin-sync-badge" class="text-[9px] px-2 py-0.5 rounded-full bg-amber-600/30 border border-amber-400/50 text-amber-200 font-bold">Menunggu Layar Penonton...</span>
+        </div>
+        <p class="text-[10px] text-gray-400 mt-0.5">Terpisah dari layar TikTok LIVE — seluruh tombol kontrol aman dari tangkapan layar penonton.</p>
+      </div>
+      <button id="admin-btn-ping" class="bg-indigo-600 hover:bg-indigo-500 text-white text-[10px] font-extrabold px-2.5 py-1.5 rounded-xl">🔄 Sync</button>
+    </div>
+
+    <!-- Papan Poin Kemenangan Tim (Khusus Admin) -->
+    <div class="glass-slim rounded-2xl p-2.5">
+      <div class="text-[10px] font-extrabold text-gray-300 uppercase mb-1.5 flex justify-between">
+        <span>🏆 Poin Kemenangan Tim</span>
+        <span id="admin-turn-info" class="text-cyan-300">Giliran: -</span>
+      </div>
+      <div id="admin-team-scores" class="grid grid-cols-4 gap-1.5"></div>
+    </div>
+
+    <!-- Monitor Daftar Pemain P1 - P8 -->
+    <div class="glass-slim rounded-2xl p-2.5">
+      <div class="text-[10px] font-extrabold text-gray-300 uppercase mb-1.5 flex justify-between">
+        <span>👥 Daftar Pemain Aktif (P1 - P8)</span>
+        <span id="admin-hazard-info" class="text-amber-300">Event: 0/5</span>
+      </div>
+      <div id="admin-player-list" class="grid grid-cols-2 gap-1.5 text-[10px]"></div>
+    </div>
+
+    <!-- Koneksi WebSocket IndoFinity / TikFinity -->
+    <div class="glass-slim rounded-2xl p-2.5">
+      <div class="flex items-center justify-between mb-1.5">
+        <span class="text-[10px] font-extrabold text-indigo-300">🔌 Koneksi TikTok LIVE (IndoFinity / TikFinity)</span>
+        <span id="admin-ws-badge" class="text-[9px] px-2 py-0.5 rounded bg-gray-700 text-gray-300 font-bold">Offline</span>
+      </div>
+      <div class="flex gap-1.5">
+        <input id="admin-ws-url" type="text" value="ws://localhost:62024/" class="flex-1 bg-black/60 border border-white/15 rounded-lg px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-indigo-400" />
+        <button id="admin-btn-ws" class="bg-indigo-600 hover:bg-indigo-500 text-white font-extrabold text-xs px-3 py-1.5 rounded-lg">Hubungkan</button>
+      </div>
+      <div class="flex items-center gap-1.5 mt-1">
+        <button type="button" onclick="document.getElementById('admin-ws-url').value='ws://localhost:62024/'" class="text-[8.5px] bg-white/10 hover:bg-white/20 px-1.5 py-0.5 rounded text-cyan-200 font-bold">IndoFinity (:62024)</button>
+        <button type="button" onclick="document.getElementById('admin-ws-url').value='ws://localhost:21213/'" class="text-[8.5px] bg-white/10 hover:bg-white/20 px-1.5 py-0.5 rounded text-indigo-200 font-bold">TikFinity (:21213)</button>
+      </div>
+      <div id="admin-ws-status" class="text-[9.5px] text-gray-400 mt-1">Status: Siap disambungkan ke IndoFinity (:62024) / TikFinity (:21213).</div>
+    </div>
+
+    <!-- Simulator Chat & Perintah -->
+    <div class="glass-slim rounded-2xl p-2.5">
+      <div class="text-[10px] font-extrabold text-emerald-300 uppercase mb-1.5">💬 Simulator Komentar Penonton</div>
+      <form id="admin-chat-form" class="flex gap-1.5 mb-2">
+        <input id="admin-sim-user" type="text" value="Budi Gaming" placeholder="Nama Penonton" class="w-1/3 bg-black/60 border border-white/15 rounded-lg px-2 py-1.5 text-xs text-white focus:outline-none focus:border-emerald-400" />
+        <input id="admin-sim-msg" type="text" placeholder="join, r, roll, acak, p1..p8" class="flex-1 bg-black/60 border border-white/15 rounded-lg px-2 py-1.5 text-xs text-white focus:outline-none focus:border-emerald-400" />
+        <button type="submit" class="bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-xs px-3 py-1.5 rounded-lg">Kirim</button>
+      </form>
+      <div class="grid grid-cols-4 gap-1.5 text-[9.5px] font-extrabold">
+        <button onclick="sendAdminCmd('CHAT', { user: getAdminUser(), msg: 'join' })" class="bg-emerald-700 hover:bg-emerald-600 py-1.5 px-1 rounded-lg">❤️ Join/Ikut</button>
+        <button onclick="sendAdminCmd('QUICK_ROLL')" class="bg-sky-700 hover:bg-sky-600 py-1.5 px-1 rounded-lg">🎲 Ketik R (+3)</button>
+        <button onclick="sendAdminCmd('QUICK_BANANA', { user: getAdminUser() })" class="bg-amber-600 hover:bg-amber-500 py-1.5 px-1 rounded-lg">🍌 Pisang P1-P8</button>
+        <button onclick="sendAdminCmd('SIM_MISS')" class="bg-slate-600 hover:bg-slate-500 py-1.5 px-1 rounded-lg">💤 Miss +1</button>
+      </div>
+    </div>
+
+    <!-- Simulator Tombol Gift (1 - 2000 Koin) -->
+    <div class="glass-slim rounded-2xl p-2.5">
+      <div class="text-[10px] font-extrabold text-amber-300 uppercase mb-1.5">🎁 Tes Skill Gift Penonton (1 - 2000 Koin)</div>
+      <div class="grid grid-cols-4 gap-1.5 text-[9.5px] font-extrabold">
+        <button onclick="sendAdminCmd('GIFT', { user: getAdminUser(), skill: 'SNIPE_NEAR', count: 1 })" class="bg-rose-700 hover:bg-rose-600 py-1.5 px-1 rounded-lg">🔫 1🪙 Snipe</button>
+        <button onclick="sendAdminCmd('GIFT', { user: getAdminUser(), skill: 'SNIPE_MULTI', count: 3 })" class="bg-pink-700 hover:bg-pink-600 py-1.5 px-1 rounded-lg">🔫 3x Snipe</button>
+        <button onclick="sendAdminCmd('GIFT', { user: getAdminUser(), skill: 'UFO_SCRAMBLE', count: 1 })" class="bg-teal-700 hover:bg-teal-600 py-1.5 px-1 rounded-lg">🛸 5🪙 UFO</button>
+        <button onclick="sendAdminCmd('GIFT', { user: getAdminUser(), skill: 'BOMB_BASE', count: 1 })" class="bg-orange-700 hover:bg-orange-600 py-1.5 px-1 rounded-lg">💣 10🪙 Bom</button>
+
+        <button onclick="sendAdminCmd('GIFT', { user: getAdminUser(), skill: 'WIPE_TEAM', count: 1 })" class="bg-purple-700 hover:bg-purple-600 py-1.5 px-1 rounded-lg">⚡ 20🪙 Wipe</button>
+        <button onclick="sendAdminCmd('GIFT', { user: getAdminUser(), skill: 'KIAMAT', count: 1 })" class="bg-red-700 hover:bg-red-600 py-1.5 px-1 rounded-lg">☄️ 100🪙 Kiamat</button>
+        <button onclick="sendAdminCmd('GIFT', { user: getAdminUser(), skill: 'PLUS_10_PTS', count: 1 })" class="bg-amber-500 hover:bg-amber-400 text-black py-1.5 px-1 rounded-lg">🏆 1000🪙 +10</button>
+        <button onclick="sendAdminCmd('GIFT', { user: getAdminUser(), skill: 'GOD_SHIELD_20X', count: 1 })" class="bg-yellow-400 hover:bg-yellow-300 text-black py-1.5 px-1 rounded-lg font-black">👑 2000🪙 Kebal</button>
+      </div>
+    </div>
+
+    <!-- Kontrol Arena & Kamera -->
+    <div class="glass-slim rounded-2xl p-2.5 flex items-center justify-between gap-1.5 text-[9.5px] font-extrabold">
+      <button onclick="sendAdminCmd('FORCE_EVENT')" class="flex-1 bg-purple-700 hover:bg-purple-600 py-2 px-2 rounded-xl">⚡ Munculkan Event</button>
+      <button onclick="sendAdminCmd('TOGGLE_CAM')" class="flex-1 bg-white/15 hover:bg-white/25 py-2 px-2 rounded-xl">🎥 Ganti Kamera</button>
+      <button onclick="sendAdminCmd('RESET_MATCH')" class="flex-1 bg-red-700 hover:bg-red-600 py-2 px-2 rounded-xl">🔄 Reset Ronde</button>
+    </div>
+
+    <!-- Log Aktivitas Real-time -->
+    <div class="glass-slim rounded-2xl p-2.5 flex-1 flex flex-col min-h-[120px]">
+      <div class="text-[10px] font-extrabold text-gray-300 uppercase mb-1">📜 Log Aktivitas & Anti-Spam Cooldown</div>
+      <div id="admin-log-list" class="flex-1 overflow-y-auto space-y-1 text-[10px] font-semibold text-cyan-200 pr-1"></div>
+    </div>
+  </div>
+
+  <!-- ========================================================================
+       [JAVASCRIPT MODULES] TERSTRUKTUR PER BAGIAN AGAR MUDAH DIBACA DI VS CODE
+       ======================================================================== -->
+  <script>
+    // ==========================================================================
+    // [MODULE 1] KONFIGURASI MODE LAYAR & SINKRONISASI DUAL-WINDOW
+    // ==========================================================================
+    const urlParams = new URLSearchParams(window.location.search);
+    const IS_ADMIN_WINDOW = urlParams.get('mode') === 'admin';
+    const syncChannel = ('BroadcastChannel' in window) ? new BroadcastChannel('ludo_3d_tiktok_sync') : null;
+
+    // ==========================================================================
+    // [MODULE 2] SISTEM EFEK SUARA (WEB AUDIO API)
+    // ==========================================================================
+    class SoundFX {
+      constructor() { this.ctx = null; this.muted = false; }
+      init() {
+        try {
+          if (!this.ctx) this.ctx = new (window.AudioContext || window.webkitAudioContext)();
+          if (this.ctx.state === 'suspended') this.ctx.resume();
+        } catch (e) {}
+      }
+      tone(freq, type, dur, vol = 0.12, slide = null, delay = 0) {
+        if (this.muted || IS_ADMIN_WINDOW) return;
+        try {
+          this.init();
+          const t0 = this.ctx.currentTime + delay;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = type;
+          osc.frequency.setValueAtTime(freq, t0);
+          if (slide) osc.frequency.exponentialRampToValueAtTime(slide, t0 + dur);
+          gain.gain.setValueAtTime(vol, t0);
+          gain.gain.exponentialRampToValueAtTime(0.001, t0 + dur);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(t0);
+          osc.stop(t0 + dur);
+        } catch (e) {}
+      }
+      playJoin() { this.tone(523, 'triangle', 0.14, 0.12, 784); }
+      playCharge() { this.tone(587, 'sine', 0.12, 0.13); this.tone(880, 'sine', 0.18, 0.13, null, 0.09); }
+      playDiceTick() { this.tone(360 + Math.random() * 220, 'triangle', 0.05, 0.07); }
+      playHop() { this.tone(440, 'sine', 0.1, 0.11, 690); }
+      playSix() { this.tone(523, 'triangle', 0.14, 0.14); this.tone(659, 'triangle', 0.14, 0.14, null, 0.09); this.tone(1046, 'triangle', 0.22, 0.16, null, 0.18); }
+      playBullet() { this.tone(1250, 'sawtooth', 0.18, 0.14, 210); this.tone(140, 'square', 0.25, 0.16, 45, 0.14); }
+      playZap() { this.tone(920, 'sawtooth', 0.22, 0.16, 110); this.tone(100, 'square', 0.35, 0.18, 40, 0.12); }
+      playTrainHorn() { this.tone(311, 'sawtooth', 0.42, 0.15); this.tone(370, 'sawtooth', 0.42, 0.13); }
+      playSpring() { this.tone(240, 'sine', 0.35, 0.16, 980); }
+      playTreasure() { this.tone(659, 'triangle', 0.12, 0.14); this.tone(987, 'triangle', 0.22, 0.15, null, 0.1); }
+      playUfo() { this.tone(380, 'sine', 0.55, 0.14, 1180); this.tone(1180, 'sine', 0.45, 0.14, 340, 0.35); }
+      playSlip() {
+        this.tone(420, 'sine', 0.28, 0.16, 1380, 0);
+        this.tone(1380, 'sine', 0.32, 0.16, 260, 0.26);
+        this.tone(130, 'triangle', 0.22, 0.22, 48, 0.55);
+      }
+      playKick() { this.tone(280, 'sawtooth', 0.28, 0.14, 90); }
+      playDivineFanfare() {
+        [523.25, 659.25, 783.99, 1046.5, 1318.5].forEach((n, i) => this.tone(n, 'triangle', 0.35, 0.16, null, i * 0.09));
+      }
+      playWin() {
+        [523.25, 659.25, 783.99, 1046.5, 1318.5].forEach((n, i) => this.tone(n, 'triangle', 0.38, 0.17, null, i * 0.11));
+      }
+    }
+    const sfx = new SoundFX();
+
+    // ==========================================================================
+    // [MODULE 3] LOGIKA PANEL ADMIN & WEBSOCKET INDOFINITY / TIKFINITY
+    // ==========================================================================
+    function getAdminUser() {
+      const el = document.getElementById('admin-sim-user');
+      return (el && el.value.trim()) || 'Budi Gaming';
+    }
+
+    function sendAdminCmd(cmd, data = {}) {
+      if (syncChannel) syncChannel.postMessage({ type: 'ADMIN_CMD', cmd, data });
+    }
+
+    function appendAdminLog(text) {
+      const list = document.getElementById('admin-log-list');
+      if (!list) return;
+      const row = document.createElement('div');
+      row.className = 'bg-black/45 border border-white/10 rounded-lg px-2 py-1';
+      const timeStr = new Date().toLocaleTimeString('id-ID', { hour12: false });
+      row.textContent = `[${timeStr}] ${text}`;
+      list.prepend(row);
+      while (list.children.length > 40) list.removeChild(list.lastChild);
+    }
+
+    function initAdminWindow() {
+      document.getElementById('stream-stage').classList.add('hidden');
+      document.getElementById('admin-dashboard').classList.remove('hidden');
+      document.title = 'ADMIN PANEL - Ludo 3D TikTok LIVE';
+
+      const TEAMS_META = [
+        { name: 'Merah', hex: '#ef4444' },
+        { name: 'Biru', hex: '#2563eb' },
+        { name: 'Hijau', hex: '#16a34a' },
+        { name: 'Kuning', hex: '#eab308' }
+      ];
+
+      function renderAdminState(state) {
+        if (!state) return;
+        const badge = document.getElementById('admin-sync-badge');
+        badge.textContent = '🟢 Terhubung ke Layar Penonton';
+        badge.className = 'text-[9px] px-2 py-0.5 rounded-full bg-emerald-600/30 border border-emerald-400/50 text-emerald-200 font-bold';
+
+        document.getElementById('admin-turn-info').textContent = state.turnText || '-';
+        document.getElementById('admin-hazard-info').textContent = `Event: ${state.hazardCount}/5 (Next: ${state.turnsUntilEvent})`;
+
+        const scoreEl = document.getElementById('admin-team-scores');
+        scoreEl.innerHTML = TEAMS_META.map((t, idx) => `
+          <div class="bg-black/50 rounded-xl px-2 py-1.5 flex items-center justify-between border-t-2" style="border-color:${t.hex}">
+            <span class="text-[10px] font-extrabold text-white">${t.name}</span>
+            <span class="font-game text-sm font-bold text-amber-300">${(state.teamScores && state.teamScores[idx]) || 0}</span>
+          </div>
+        `).join('');
+
+        const pListEl = document.getElementById('admin-player-list');
+        pListEl.innerHTML = (state.players || []).map((p, idx) => {
+          const t = TEAMS_META[p.teamId] || TEAMS_META[0];
+          const status = p.isBot
+            ? '<span class="text-gray-400">BOT</span>'
+            : `<span class="text-cyan-300">⚡${p.rollCharges}/6</span> • <span class="text-rose-300">Miss ${p.missedRolls}/5</span>`;
+          return `
+            <div class="bg-black/50 border border-white/10 rounded-xl px-2 py-1.5 flex items-center justify-between">
+              <div class="truncate">
+                <span class="px-1 rounded text-[9px] font-black text-white mr-1" style="background:${t.hex}">P${idx + 1}</span>
+                <span class="font-bold text-white">${p.isImmune ? '👑' : ''}${p.name}</span>
+              </div>
+              <div class="text-[9px] font-bold flex-shrink-0 ml-1">${status}</div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      if (syncChannel) {
+        syncChannel.onmessage = (ev) => {
+          const msg = ev.data || {};
+          if (msg.type === 'STATE_SYNC') renderAdminState(msg.state);
+          else if (msg.type === 'LOG_EVENT') appendAdminLog(msg.text);
+        };
+        sendAdminCmd('REQUEST_SYNC');
+      }
+
+      document.getElementById('admin-btn-ping').addEventListener('click', () => sendAdminCmd('REQUEST_SYNC'));
+
+      document.getElementById('admin-chat-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const input = document.getElementById('admin-sim-msg');
+        if (!input.value.trim()) return;
+        sendAdminCmd('CHAT', { user: getAdminUser(), msg: input.value.trim() });
+        input.value = '';
+      });
+
+      // WebSocket IndoFinity / TikFinity Listener
+      let adminSocket = null;
+      document.getElementById('admin-btn-ws').addEventListener('click', () => {
+        const url = document.getElementById('admin-ws-url').value.trim();
+        const statusEl = document.getElementById('admin-ws-status');
+        const wsBadge = document.getElementById('admin-ws-badge');
+        if (!url) return;
+        try {
+          if (adminSocket) adminSocket.close();
+          statusEl.textContent = 'Menghubungkan ke WebSocket...';
+          adminSocket = new WebSocket(url);
+
+          adminSocket.onopen = () => {
+            statusEl.textContent = '✅ Terhubung! Komentar & gift TikTok langsung masuk ke layar penonton.';
+            wsBadge.textContent = 'LIVE Aktif';
+            wsBadge.className = 'text-[9px] px-2 py-0.5 rounded bg-emerald-600 text-white font-bold';
+            appendAdminLog('🔌 Terhubung ke IndoFinity / TikFinity WebSocket.');
+          };
+
+          adminSocket.onmessage = (event) => {
+            try {
+              const payload = JSON.parse(event.data);
+              const evType = payload.event || payload.type;
+              const data = payload.data || payload;
+              const sender = data.nickname || data.uniqueId || data.username || '';
+
+              if (evType === 'chat') {
+                sendAdminCmd('CHAT', { user: sender, msg: data.comment || data.message || '' });
+              } else if (evType === 'gift') {
+                const gName = String(data.giftName || '').toUpperCase();
+                const diamonds = Number(data.diamondCount || 1);
+                const repeat = Number(data.repeatCount || 1);
+                const totalCoins = diamonds * repeat;
+
+                let skill = 'SNIPE_NEAR';
+                let count = Math.max(1, repeat);
+                if (totalCoins >= 2000 || gName.includes('TIKTOK UNIVERSE') || gName.includes('PEGASUS')) { skill = 'GOD_SHIELD_20X'; count = 1; }
+                else if (totalCoins >= 1000 || gName.includes('UNIVERSE') || gName.includes('LION') || gName.includes('SINGA')) { skill = 'PLUS_10_PTS'; count = 1; }
+                else if (totalCoins >= 100 || gName.includes('GALAXY') || gName.includes('WHALE') || gName.includes('PAUS')) { skill = 'KIAMAT'; count = 1; }
+                else if (totalCoins >= 20 || gName.includes('CAP') || gName.includes('TOPI') || gName.includes('HAND HEART')) { skill = 'WIPE_TEAM'; count = 1; }
+                else if (totalCoins >= 10 || gName.includes('DOUGHNUT') || gName.includes('DONAT') || gName.includes('PERFUME')) { skill = 'BOMB_BASE'; count = 1; }
+                else if (totalCoins >= 5 || gName.includes('COFFEE') || gName.includes('KOPI') || gName.includes('FINGER HEART')) { skill = 'UFO_SCRAMBLE'; count = 1; }
+
+                sendAdminCmd('GIFT', { user: sender, skill, count });
+              }
+            } catch (err) {}
+          };
+
+          adminSocket.onerror = () => {
+            statusEl.textContent = '❌ Gagal terhubung. Pastikan IndoFinity/TikFinity aktif.';
+            wsBadge.textContent = 'Offline';
+            wsBadge.className = 'text-[9px] px-2 py-0.5 rounded bg-gray-700 text-gray-300 font-bold';
+          };
+        } catch (err) {
+          statusEl.textContent = '❌ URL WebSocket tidak valid.';
+        }
+      });
+    }
+
+    // ==========================================================================
+    // [MODULE 4] VIEWER 3D ENGINE (THREE.JS SCENE, KAMERA, LINGKUNGAN, PAPAN)
+    // ==========================================================================
+    if (IS_ADMIN_WINDOW) {
+      window.onload = initAdminWindow;
+    } else {
+      // --- 4A. Inisialisasi Renderer, Scene, & Pencahayaan ---
+      const stage = document.getElementById('stream-stage');
+      const container = document.getElementById('three-container');
+      const overlay2D = document.getElementById('overlay-2d');
+
+      const scene = new THREE.Scene();
+      const camera = new THREE.PerspectiveCamera(44, 9 / 16, 0.5, 500);
+      const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+      let hdBoostActive = true;
+      renderer.setPixelRatio(Math.min(Math.max(window.devicePixelRatio || 1, 2), 2.5));
+      renderer.outputEncoding = THREE.sRGBEncoding;
+      container.appendChild(renderer.domElement);
+
+      function handleResize() {
+        const rect = stage.getBoundingClientRect();
+        if (rect.width > 0 && rect.height > 0) {
+          camera.aspect = rect.width / rect.height;
+          camera.updateProjectionMatrix();
+          const targetRatio = hdBoostActive ? Math.min(Math.max(window.devicePixelRatio || 1, 2), 2.5) : 1;
+          renderer.setPixelRatio(targetRatio);
+          renderer.setSize(rect.width, rect.height);
+        }
+      }
+      window.addEventListener('resize', handleResize);
+      stage.classList.add('hd-crisp-mode');
+      handleResize();
+
+      const hemiLight = new THREE.HemisphereLight(0xffffff, 0xcbd5e1, 1.05);
+      scene.add(hemiLight);
+      const dirLight = new THREE.DirectionalLight(0xffffff, 0.55);
+      dirLight.position.set(16, 36, 18);
+      scene.add(dirLight);
+
+      // --- 4B. Background Tema Santai (Berganti Tiap Ronde) ---
+      const envGroup = new THREE.Group();
+      scene.add(envGroup);
+
+      const RELAXING_SCENES = [
+        { id: 'BEACH', label: '🏖️ Pantai Santai', sky: 0x7dd3fc, ground: 0xfde68a },
+        { id: 'BASKETBALL', label: '🏀 Lapangan Basket', sky: 0x93c5fd, ground: 0xc2410c },
+        { id: 'STATION', label: '🚉 Stasiun Kereta', sky: 0xbae6fd, ground: 0x94a3b8 },
+        { id: 'PARK', label: '🌳 Taman Kota', sky: 0xa7f3d0, ground: 0x4ade80 }
+      ];
+      let currentSceneIndex = 0;
+
+      function buildRelaxingEnvironment(idx) {
+        while (envGroup.children.length > 0) envGroup.remove(envGroup.children[0]);
+        const cfg = RELAXING_SCENES[idx % RELAXING_SCENES.length];
+        scene.background = new THREE.Color(cfg.sky);
+        document.getElementById('scene-badge').textContent = cfg.label;
+
+        const ground = new THREE.Mesh(
+          new THREE.PlaneGeometry(240, 240),
+          new THREE.MeshBasicMaterial({ color: cfg.ground })
+        );
+        ground.rotation.x = -Math.PI / 2;
+        ground.position.y = -0.35;
+        envGroup.add(ground);
+
+        if (cfg.id === 'BEACH') {
+          const sea = new THREE.Mesh(new THREE.PlaneGeometry(240, 90), new THREE.MeshBasicMaterial({ color: 0x0284c7 }));
+          sea.rotation.x = -Math.PI / 2;
+          sea.position.set(0, -0.32, -70);
+          envGroup.add(sea);
+
+          const foam = new THREE.Mesh(new THREE.PlaneGeometry(240, 4), new THREE.MeshBasicMaterial({ color: 0xffffff }));
+          foam.rotation.x = -Math.PI / 2;
+          foam.position.set(0, -0.30, -25);
+          envGroup.add(foam);
+
+          [[-15, -13], [15, -13], [-15, 13], [15, 13]].forEach(([px, pz], i) => {
+            const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.38, 6, 8), new THREE.MeshBasicMaterial({ color: 0x78350f }));
+            trunk.position.set(px, 2.7, pz);
+            const leaves = new THREE.Mesh(new THREE.ConeGeometry(2.6, 1.8, 7), new THREE.MeshBasicMaterial({ color: 0x16a34a }));
+            leaves.position.set(px, 6.0, pz);
+            const umbrella = new THREE.Mesh(
+              new THREE.ConeGeometry(2.2, 1.1, 10),
+              new THREE.MeshBasicMaterial({ color: i % 2 === 0 ? 0xef4444 : 0x3b82f6 })
+            );
+            umbrella.position.set(px * 0.78, 1.8, pz * 0.78);
+            envGroup.add(trunk, leaves, umbrella);
+          });
+        } else if (cfg.id === 'BASKETBALL') {
+          const court = new THREE.Mesh(new THREE.PlaneGeometry(36, 52), new THREE.MeshBasicMaterial({ color: 0xea580c }));
+          court.rotation.x = -Math.PI / 2;
+          court.position.y = -0.33;
+          envGroup.add(court);
+
+          const lineMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+          [-17, 17].forEach(lx => {
+            const sideLine = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.04, 52), lineMat);
+            sideLine.position.set(lx, -0.31, 0);
+            envGroup.add(sideLine);
+          });
+          [-19, 19].forEach(hz => {
+            const pole = new THREE.Mesh(new THREE.BoxGeometry(0.4, 7.5, 0.4), new THREE.MeshBasicMaterial({ color: 0x1e293b }));
+            pole.position.set(0, 3.4, hz);
+            const board = new THREE.Mesh(new THREE.BoxGeometry(3.4, 2.0, 0.2), lineMat);
+            board.position.set(0, 6.5, hz - Math.sign(hz) * 0.4);
+            const rim = new THREE.Mesh(new THREE.TorusGeometry(0.65, 0.08, 8, 16), new THREE.MeshBasicMaterial({ color: 0xdc2626 }));
+            rim.rotation.x = Math.PI / 2;
+            rim.position.set(0, 5.8, hz - Math.sign(hz) * 1.1);
+            envGroup.add(pole, board, rim);
+          });
+        } else if (cfg.id === 'STATION') {
+          [-14.5, 14.5].forEach(rx => {
+            const ballast = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.12, 90), new THREE.MeshBasicMaterial({ color: 0x475569 }));
+            ballast.position.set(rx, -0.28, 0);
+            const railL = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.2, 90), new THREE.MeshBasicMaterial({ color: 0xe2e8f0 }));
+            railL.position.set(rx - 0.7, -0.18, 0);
+            const railR = railL.clone();
+            railR.position.x = rx + 0.7;
+            envGroup.add(ballast, railL, railR);
+          });
+          const roof = new THREE.Mesh(new THREE.BoxGeometry(24, 0.4, 26), new THREE.MeshBasicMaterial({ color: 0x1e293b }));
+          roof.position.set(0, 10.5, -18);
+          envGroup.add(roof);
+        } else {
+          const path = new THREE.Mesh(new THREE.RingGeometry(13.5, 16.5, 32), new THREE.MeshBasicMaterial({ color: 0xe2e8f0, side: THREE.DoubleSide }));
+          path.rotation.x = -Math.PI / 2;
+          path.position.y = -0.32;
+          envGroup.add(path);
+          for (let i = 0; i < 12; i++) {
+            const ang = (i / 12) * Math.PI * 2;
+            const tx = Math.cos(ang) * 18.5;
+            const tz = Math.sin(ang) * 18.5;
+            const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.45, 3.2, 8), new THREE.MeshBasicMaterial({ color: 0x78350f }));
+            trunk.position.set(tx, 1.3, tz);
+            const crown = new THREE.Mesh(new THREE.DodecahedronGeometry(2.1), new THREE.MeshBasicMaterial({ color: 0x15803d }));
+            crown.position.set(tx, 3.8, tz);
+            envGroup.add(trunk, crown);
+          }
+        }
+      }
+
+      // --- 4C. Geometri Papan Ludo 52-Tile Warna Solid ---
+      const TEAMS = [
+        { id: 0, name: 'Merah', hex: '#ef4444', color: 0xef4444, startIdx: 0 },
+        { id: 1, name: 'Biru', hex: '#2563eb', color: 0x2563eb, startIdx: 13 },
+        { id: 2, name: 'Hijau', hex: '#16a34a', color: 0x16a34a, startIdx: 26 },
+        { id: 3, name: 'Kuning', hex: '#eab308', color: 0xeab308, startIdx: 39 }
+      ];
+
+      const BOT_NAMES = ['Bot Merah', 'Bot Biru', 'Bot Hijau', 'Bot Kuning', 'Bot Oren', 'Bot Ungu', 'Bot Tosca', 'Bot Pink'];
+      const TILE_SIZE = 1.32;
+      const CENTER_CROWN_RADIUS = 2.35;
+
+      const boardGroup = new THREE.Group();
+      scene.add(boardGroup);
+
+      let mainTrackCoords = [];
+      let homeStretchCoords = [[], [], [], []];
+      let baseSlotCoords = [[], [], [], []];
+      const SAFE_INDICES = new Set([0, 8, 13, 21, 26, 34, 39, 47]);
+      const SPAWN_INDICES = new Set([0, 13, 26, 39]);
+
+      function gridToWorld(gx, gz) {
+        return new THREE.Vector3((gx - 7) * TILE_SIZE, 0.14, (gz - 7) * TILE_SIZE);
+      }
+
+      function createSolidTileMesh(pos, fillHex, borderHex = 0x1e293b, w = TILE_SIZE * 0.94, d = TILE_SIZE * 0.94, y = 0.08) {
+        const grp = new THREE.Group();
+        grp.position.set(pos.x, y, pos.z);
+        const border = new THREE.Mesh(
+          new THREE.BoxGeometry(w + 0.07, 0.10, d + 0.07),
+          new THREE.MeshBasicMaterial({ color: borderHex })
+        );
+        const top = new THREE.Mesh(
+          new THREE.BoxGeometry(w, 0.12, d),
+          new THREE.MeshBasicMaterial({ color: fillHex })
+        );
+        grp.add(border, top);
+        return grp;
+      }
+
+      function buildClassicCrossBoard() {
+        while (boardGroup.children.length > 0) boardGroup.remove(boardGroup.children[0]);
+
+        const boardSize = 15 * TILE_SIZE + 0.9;
+        const baseBorder = new THREE.Mesh(
+          new THREE.BoxGeometry(boardSize + 0.5, 0.36, boardSize + 0.5),
+          new THREE.MeshBasicMaterial({ color: 0x0f172a })
+        );
+        baseBorder.position.y = -0.16;
+        const baseDeck = new THREE.Mesh(
+          new THREE.BoxGeometry(boardSize, 0.38, boardSize),
+          new THREE.MeshBasicMaterial({ color: 0x1e293b })
+        );
+        baseDeck.position.y = -0.14;
+        boardGroup.add(baseBorder, baseDeck);
+
+        const pathGrid = [
+          [1, 6], [2, 6], [3, 6], [4, 6], [5, 6],
+          [6, 5], [6, 4], [6, 3], [6, 2], [6, 1], [6, 0],
+          [7, 0], [8, 0],
+          [8, 1], [8, 2], [8, 3], [8, 4], [8, 5],
+          [9, 6], [10, 6], [11, 6], [12, 6], [13, 6], [14, 6],
+          [14, 7], [14, 8],
+          [13, 8], [12, 8], [11, 8], [10, 8], [9, 8],
+          [8, 9], [8, 10], [8, 11], [8, 12], [8, 13], [8, 14],
+          [7, 14], [6, 14],
+          [6, 13], [6, 12], [6, 11], [6, 10], [6, 9],
+          [5, 8], [4, 8], [3, 8], [2, 8], [1, 8], [0, 8],
+          [0, 7], [0, 6]
+        ];
+
+        mainTrackCoords = pathGrid.map(([gx, gz]) => gridToWorld(gx, gz));
+
+        mainTrackCoords.forEach((pos, idx) => {
+          let tileColor = 0xf8fafc;
+          if (idx === 0) tileColor = TEAMS[0].color;
+          else if (idx === 13) tileColor = TEAMS[1].color;
+          else if (idx === 26) tileColor = TEAMS[2].color;
+          else if (idx === 39) tileColor = TEAMS[3].color;
+          else if (SAFE_INDICES.has(idx)) tileColor = 0xcbd5e1;
+
+          boardGroup.add(createSolidTileMesh(pos, tileColor));
+
+          if (SAFE_INDICES.has(idx)) {
+            const star = new THREE.Mesh(
+              new THREE.CylinderGeometry(0.32, 0.32, 0.04, 5),
+              new THREE.MeshBasicMaterial({ color: SPAWN_INDICES.has(idx) ? 0xffffff : 0x475569 })
+            );
+            star.position.set(pos.x, 0.16, pos.z);
+            boardGroup.add(star);
+          }
+        });
+
+        const homeGrids = [
+          [[1, 7], [2, 7], [3, 7], [4, 7], [5, 7], [6, 7]],
+          [[7, 1], [7, 2], [7, 3], [7, 4], [7, 5], [7, 6]],
+          [[13, 7], [12, 7], [11, 7], [10, 7], [9, 7], [8, 7]],
+          [[7, 13], [7, 12], [7, 11], [7, 10], [7, 9], [7, 8]]
+        ];
+
+        homeGrids.forEach((coords, tIdx) => {
+          homeStretchCoords[tIdx] = coords.map(([gx, gz]) => {
+            const pos = gridToWorld(gx, gz);
+            if (Math.hypot(pos.x, pos.z) > CENTER_CROWN_RADIUS - 0.15) {
+              boardGroup.add(createSolidTileMesh(pos, TEAMS[tIdx].color));
+            }
+            return pos;
+          });
+        });
+
+        const yardCenters = [
+          { tIdx: 0, gx: 2.5, gz: 2.5 },
+          { tIdx: 1, gx: 11.5, gz: 2.5 },
+          { tIdx: 2, gx: 11.5, gz: 11.5 },
+          { tIdx: 3, gx: 2.5, gz: 11.5 }
+        ];
+
+        yardCenters.forEach(({ tIdx, gx, gz }) => {
+          const center = gridToWorld(gx, gz);
+          const yardSize = 5.6 * TILE_SIZE;
+          const yardOuter = new THREE.Mesh(
+            new THREE.BoxGeometry(yardSize, 0.14, yardSize),
+            new THREE.MeshBasicMaterial({ color: TEAMS[tIdx].color })
+          );
+          yardOuter.position.set(center.x, 0.07, center.z);
+
+          const yardInner = new THREE.Mesh(
+            new THREE.BoxGeometry(yardSize * 0.74, 0.16, yardSize * 0.74),
+            new THREE.MeshBasicMaterial({ color: 0xffffff })
+          );
+          yardInner.position.set(center.x, 0.08, center.z);
+          boardGroup.add(yardOuter, yardInner);
+
+          const padOffsets = [[-1.15, 0], [1.15, 0]];
+          baseSlotCoords[tIdx] = padOffsets.map(([ox, oz]) => {
+            const pPos = new THREE.Vector3(center.x + ox, 0.18, center.z + oz);
+            const pad = new THREE.Mesh(
+              new THREE.CylinderGeometry(0.68, 0.68, 0.06, 20),
+              new THREE.MeshBasicMaterial({ color: TEAMS[tIdx].color })
+            );
+            pad.position.set(pPos.x, 0.17, pPos.z);
+            boardGroup.add(pad);
+            return pPos;
+          });
+        });
+
+        const crownRim = new THREE.Mesh(
+          new THREE.CylinderGeometry(CENTER_CROWN_RADIUS, CENTER_CROWN_RADIUS + 0.15, 0.24, 32),
+          new THREE.MeshBasicMaterial({ color: 0xd97706 })
+        );
+        crownRim.position.y = 0.12;
+        const crownTop = new THREE.Mesh(
+          new THREE.CylinderGeometry(CENTER_CROWN_RADIUS - 0.18, CENTER_CROWN_RADIUS - 0.18, 0.28, 32),
+          new THREE.MeshBasicMaterial({ color: 0xfacc15 })
+        );
+        crownTop.position.y = 0.13;
+        const crownGem = new THREE.Mesh(
+          new THREE.OctahedronGeometry(0.65, 0),
+          new THREE.MeshBasicMaterial({ color: 0xffffff })
+        );
+        crownGem.position.y = 0.75;
+        boardGroup.add(crownRim, crownTop, crownGem);
+      }
+
+      // ========================================================================
+      // [MODULE 5] MODEL 3D PION & DADU
+      // ========================================================================
+      function createPawnMesh(teamColorHex, isSecondaryTeammate = false) {
+        const grp = new THREE.Group();
+        const bodyMat = new THREE.MeshStandardMaterial({ color: teamColorHex, roughness: 0.35, metalness: 0.15 });
+        const trimMat = new THREE.MeshBasicMaterial({ color: isSecondaryTeammate ? 0xfacc15 : 0xffffff });
+
+        const base = new THREE.Mesh(new THREE.CylinderGeometry(0.46, 0.56, 0.24, 18), bodyMat);
+        base.position.y = 0.12;
+        const body = new THREE.Mesh(new THREE.ConeGeometry(0.44, 1.05, 18), bodyMat);
+        body.position.y = 0.72;
+        const collar = new THREE.Mesh(new THREE.TorusGeometry(0.28, 0.06, 8, 18), trimMat);
+        collar.rotation.x = Math.PI / 2;
+        collar.position.y = 1.05;
+        const head = new THREE.Mesh(new THREE.SphereGeometry(0.32, 16, 16), bodyMat);
+        head.position.y = 1.32;
+
+        const shieldGroup = new THREE.Group();
+        const dome = new THREE.Mesh(
+          new THREE.SphereGeometry(0.86, 18, 14),
+          new THREE.MeshBasicMaterial({ color: 0xfacc15, transparent: true, opacity: 0.28, wireframe: true })
+        );
+        dome.position.y = 0.85;
+        const halo = new THREE.Mesh(
+          new THREE.TorusGeometry(0.65, 0.07, 8, 20),
+          new THREE.MeshBasicMaterial({ color: 0xfef08a })
+        );
+        halo.rotation.x = Math.PI / 2;
+        halo.position.y = 1.85;
+        shieldGroup.add(dome, halo);
+        shieldGroup.visible = false;
+
+        grp.add(base, body, collar, head, shieldGroup);
+        grp.userData.shieldGroup = shieldGroup;
+        return grp;
+      }
+
+      const diceGroup = new THREE.Group();
+      diceGroup.position.set(0, 3.6, 0);
+      scene.add(diceGroup);
+
+      function makeDiceFaceTex(val) {
+        const c = document.createElement('canvas');
+        c.width = 128; c.height = 128;
+        const ctx = c.getContext('2d');
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, 128, 128);
+        ctx.strokeStyle = '#cbd5e1';
+        ctx.lineWidth = 8;
+        ctx.strokeRect(4, 4, 120, 120);
+
+        const pips = {
+          1: [[64, 64]],
+          2: [[36, 36], [92, 92]],
+          3: [[34, 34], [64, 64], [94, 94]],
+          4: [[36, 36], [92, 36], [36, 92], [92, 92]],
+          5: [[36, 36], [92, 36], [64, 64], [36, 92], [92, 92]],
+          6: [[38, 30], [90, 30], [38, 64], [90, 64], [38, 98], [90, 98]]
+        };
+        ctx.fillStyle = val === 6 || val === 1 ? '#dc2626' : '#0f172a';
+        (pips[val] || []).forEach(([px, py]) => {
+          ctx.beginPath();
+          ctx.arc(px, py, val === 1 ? 18 : 12, 0, Math.PI * 2);
+          ctx.fill();
+        });
+        return new THREE.CanvasTexture(c);
+      }
+
+      const diceMats = [1, 6, 2, 5, 3, 4].map(v => new THREE.MeshBasicMaterial({ map: makeDiceFaceTex(v) }));
+      const diceMesh = new THREE.Mesh(new THREE.BoxGeometry(1.55, 1.55, 1.55), diceMats);
+      diceGroup.add(diceMesh);
+
+      const DICE_FACE_ROTATIONS = {
+        1: { x: 0, z: Math.PI / 2 },
+        6: { x: 0, z: -Math.PI / 2 },
+        2: { x: 0, z: 0 },
+        5: { x: Math.PI, z: 0 },
+        3: { x: -Math.PI / 2, z: 0 },
+        4: { x: Math.PI / 2, z: 0 }
+      };
+
+      // ========================================================================
+      // [MODULE 6] STATE PERMAINAN, KONSTANTA ATURAN, & KONTROL KAMERA
+      // ==========================================================================
+      const MAX_ROLL_CHARGES = 6;
+      const MAX_MISSED_TURNS = 5;
+      const EVENT_INTERVAL = 10;
+      const MAX_ACTIVE_EVENTS = 5;
+      const BANANA_COOLDOWN_TURNS = 15;
+
+      let players = [];
+      let teamScores = [0, 0, 0, 0];
+      const playerWinLeaderboard = new Map(); // normName -> { name, teamId, wins }
+      let currentTurnIndex = 0;
+      let totalTurnsPlayed = 0;
+      let turnsUntilEvent = EVENT_INTERVAL;
+      let turnPhase = 'WAITING_FOR_ROLL'; // WAITING_FOR_ROLL | ROLLING | PRE_MOVE_FOCUS | MOVING | EVENT_ANIMATING | NEXT_TURN_DELAY | MATCH_OVER
+      let phaseTimer = 1.2;
+      let diceValue = 1;
+      let moveStepsLeft = 0;
+      let hopProgress = 0;
+      const hopStartPos = new THREE.Vector3();
+      const hopEndPos = new THREE.Vector3();
+
+      let boardHazards = []; // Maks 5 event aktif (FIFO)
+      let activeBullets = [];
+      let effects = [];
+      let pendingSkillQueue = [];
+      const bananaCooldownBySender = new Map();
+
+      let cameraMode = 0; // 0: Dynamic Auto-Focus, 1: Locked Overview
+      const OVERVIEW_POS = new THREE.Vector3(0, 21.5, 19.5);
+      const OVERVIEW_LOOK = new THREE.Vector3(0, 0, 0.8);
+      const camCurrentPos = OVERVIEW_POS.clone();
+      const camCurrentLook = OVERVIEW_LOOK.clone();
+      let cameraHoldTimer = 0;
+      const cameraHoldTarget = new THREE.Vector3();
+      let cameraCinematicMode = 'CLOSE'; // 'CLOSE' | 'WIDE_SHAKE'
+      let screenShake = 0;
+      let turnWatchdogId = null;
+
+      function triggerScreenShake(intensity = 0.85) {
+        screenShake = Math.max(screenShake, intensity);
+      }
+
+      function holdCameraAt(vec3Pos, duration = 2.8) {
+        cameraHoldTarget.copy(vec3Pos);
+        cameraHoldTimer = Math.max(cameraHoldTimer, duration);
+      }
+
+      function armTurnWatchdog(turnSnapshot, expectedPhase, ms = 7000) {
+        clearTurnWatchdog();
+        turnWatchdogId = setTimeout(() => {
+          if (currentTurnIndex === turnSnapshot && turnPhase === expectedPhase) {
+            turnPhase = 'NEXT_TURN_DELAY';
+            phaseTimer = 0.8;
+          }
+        }, ms);
+      }
+
+      function clearTurnWatchdog() {
+        if (turnWatchdogId) {
+          clearTimeout(turnWatchdogId);
+          turnWatchdogId = null;
+        }
+      }
+
+      function recordPlayerWin(player, winAmount = 1) {
+        if (!player || player.isBot || isBotName(player.name)) return;
+        const key = player.normName;
+        const prev = playerWinLeaderboard.get(key) || { name: player.name, teamId: player.teamId, wins: 0 };
+        prev.name = player.name;
+        prev.teamId = player.teamId;
+        prev.wins += Math.max(1, Number(winAmount) || 1);
+        playerWinLeaderboard.set(key, prev);
+        renderTopWinnersLeaderboard();
+      }
+
+      // ========================================================================
+      // [MODULE 7] SISTEM EVENT RANDOM & JEBAKAN PAPAN (MAKS 5 AKTIF)
+      // ========================================================================
+      function createHazardLabelElement(text, borderColor = '#facc15', textColor = '#fef08a') {
+        const el = document.createElement('div');
+        el.className = 'hazard-tag';
+        el.style.borderColor = borderColor;
+        el.style.color = textColor;
+        el.textContent = text;
+        overlay2D.appendChild(el);
+        return el;
+      }
+
+      function updateHazardPill() {
+        const pill = document.getElementById('hazard-count-pill');
+        if (pill) pill.textContent = `⚠️${boardHazards.length}/${MAX_ACTIVE_EVENTS}`;
+      }
+
+      function registerBoardHazard(hazardObj) {
+        while (boardHazards.length >= MAX_ACTIVE_EVENTS) {
+          const oldest = boardHazards.shift();
+          if (oldest) {
+            if (oldest.mesh) scene.remove(oldest.mesh);
+            if (oldest.labelEl && oldest.labelEl.parentNode) oldest.labelEl.remove();
+          }
+        }
+        boardHazards.push(hazardObj);
+        updateHazardPill();
+        broadcastStateToAdmin();
+      }
+
+      function clearAllBoardHazards() {
+        while (boardHazards.length > 0) {
+          const h = boardHazards.pop();
+          if (h.mesh) scene.remove(h.mesh);
+          if (h.labelEl && h.labelEl.parentNode) h.labelEl.remove();
+        }
+        updateHazardPill();
+      }
+
+      function spawnPersistentRandomEvent() {
+        const occupiedTiles = new Set(boardHazards.map(h => h.tileIdx));
+        const candidates = [];
+        for (let i = 0; i < 52; i++) {
+          if (!SPAWN_INDICES.has(i) && !occupiedTiles.has(i)) candidates.push(i);
+        }
+        if (candidates.length === 0) return;
+
+        const tileIdx = candidates[Math.floor(Math.random() * candidates.length)];
+        const pos = mainTrackCoords[tileIdx];
+        const eventTypes = ['RAILWAY', 'BLACKHOLE', 'AMBLAS', 'MYSTERY_BOX', 'TORNADO'];
+        const chosen = eventTypes[Math.floor(Math.random() * eventTypes.length)];
+
+        if (chosen === 'RAILWAY') {
+          const grp = new THREE.Group();
+          grp.position.set(pos.x, 0.16, pos.z);
+
+          const sleeperMat = new THREE.MeshBasicMaterial({ color: 0x451a03 });
+          [-0.36, 0, 0.36].forEach(zOff => {
+            const sl = new THREE.Mesh(new THREE.BoxGeometry(1.18, 0.04, 0.14), sleeperMat);
+            sl.position.set(0, 0.02, zOff);
+            grp.add(sl);
+          });
+          const railMat = new THREE.MeshBasicMaterial({ color: 0xe2e8f0 });
+          [-0.28, 0.28].forEach(xOff => {
+            const rl = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.07, 1.18), railMat);
+            rl.position.set(xOff, 0.05, 0);
+            grp.add(rl);
+          });
+
+          const post = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.95, 0.14), new THREE.MeshBasicMaterial({ color: 0xfacc15 }));
+          post.position.set(-0.52, 0.48, -0.45);
+          const lightLeft = new THREE.Mesh(new THREE.SphereGeometry(0.08, 8, 8), new THREE.MeshBasicMaterial({ color: 0xff1e1e }));
+          lightLeft.position.set(-0.58, 0.88, -0.36);
+          const lightRight = new THREE.Mesh(new THREE.SphereGeometry(0.08, 8, 8), new THREE.MeshBasicMaterial({ color: 0x450a0a }));
+          lightRight.position.set(-0.44, 0.88, -0.36);
+
+          const armPivot = new THREE.Group();
+          armPivot.position.set(-0.52, 0.62, -0.42);
+          for (let s = 0; s < 5; s++) {
+            const seg = new THREE.Mesh(
+              new THREE.BoxGeometry(0.21, 0.07, 0.07),
+              new THREE.MeshBasicMaterial({ color: s % 2 === 0 ? 0xef4444 : 0xffffff })
+            );
+            seg.position.set(0.12 + s * 0.21, 0, 0);
+            armPivot.add(seg);
+          }
+          armPivot.rotation.z = Math.PI / 2.6;
+
+          grp.add(post, lightLeft, lightRight, armPivot);
+          grp.userData = { armPivot, lightLeft, lightRight, blinkPhase: 0, gateClosed: false };
+          scene.add(grp);
+
+          const labelEl = createHazardLabelElement('🚂 AWAS KERETA', '#ef4444', '#fecaca');
+          registerBoardHazard({ type: 'RAILWAY', tileIdx, mesh: grp, labelEl });
+          holdCameraAt(pos, 2.8);
+          pushActivityFeed('🚂', `EVENT MUNCUL: <span class="text-rose-300 font-extrabold">Palang Pintu Kereta</span> di lintasan!`, 'border-rose-500/75', 'rgba(54, 14, 20, 0.88)');
+          pushLog(`⚡ Event Palang Kereta muncul di tile #${tileIdx}.`);
+        } else if (chosen === 'BLACKHOLE') {
+          const bh = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.56, 0.56, 0.08, 24),
+            new THREE.MeshBasicMaterial({ color: 0x090d16 })
+          );
+          const ring = new THREE.Mesh(
+            new THREE.TorusGeometry(0.56, 0.07, 8, 24),
+            new THREE.MeshBasicMaterial({ color: 0xa855f7 })
+          );
+          ring.rotation.x = Math.PI / 2;
+          bh.add(ring);
+          bh.position.set(pos.x, 0.18, pos.z);
+          scene.add(bh);
+
+          const labelEl = createHazardLabelElement('🕳️ BLACKHOLE', '#c084fc', '#f3e8ff');
+          registerBoardHazard({ type: 'BLACKHOLE', tileIdx, mesh: bh, labelEl });
+          holdCameraAt(pos, 2.8);
+          pushActivityFeed('🕳️', `EVENT MUNCUL: <span class="text-purple-300 font-extrabold">Blackhole</span> terbuka di jalur!`, 'border-purple-500/75', 'rgba(38, 12, 56, 0.88)');
+          pushLog(`⚡ Event Blackhole muncul di tile #${tileIdx}.`);
+        } else if (chosen === 'AMBLAS') {
+          const pit = new THREE.Mesh(
+            new THREE.BoxGeometry(1.12, 0.09, 1.12),
+            new THREE.MeshBasicMaterial({ color: 0x7c2d12 })
+          );
+          pit.position.set(pos.x, 0.17, pos.z);
+          scene.add(pit);
+
+          const labelEl = createHazardLabelElement('🚧 JALAN AMBLAS', '#fb923c', '#ffedd5');
+          registerBoardHazard({ type: 'AMBLAS', tileIdx, mesh: pit, labelEl });
+          holdCameraAt(pos, 2.8);
+          pushActivityFeed('🚧', `EVENT MUNCUL: <span class="text-orange-300 font-extrabold">Jalan Amblas</span> di lintasan!`, 'border-orange-500/75', 'rgba(50, 24, 10, 0.88)');
+          pushLog(`⚡ Event Jalan Amblas muncul di tile #${tileIdx}.`);
+        } else if (chosen === 'TORNADO') {
+          const tornado = new THREE.Group();
+          tornado.position.set(pos.x, 0.2, pos.z);
+          for (let r = 0; r < 4; r++) {
+            const ring = new THREE.Mesh(
+              new THREE.TorusGeometry(0.2 + r * 0.11, 0.04, 6, 16),
+              new THREE.MeshBasicMaterial({ color: 0x94a3b8 })
+            );
+            ring.rotation.x = Math.PI / 2;
+            ring.position.y = 0.12 + r * 0.18;
+            tornado.add(ring);
+          }
+          scene.add(tornado);
+
+          const labelEl = createHazardLabelElement('🌪️ ANGIN PUYUH -6', '#cbd5e1', '#f8fafc');
+          registerBoardHazard({ type: 'TORNADO', tileIdx, mesh: tornado, labelEl });
+          holdCameraAt(pos, 2.8);
+          pushActivityFeed('🌪️', `EVENT MUNCUL: <span class="text-slate-200 font-extrabold">Angin Puyuh (-6 langkah)</span> di lintasan!`, 'border-slate-400/75', 'rgba(24, 32, 48, 0.88)');
+          pushLog(`⚡ Event Angin Puyuh muncul di tile #${tileIdx}.`);
+        } else {
+          const boxGroup = new THREE.Group();
+          boxGroup.position.set(pos.x, 0.16, pos.z);
+          const body = new THREE.Mesh(
+            new THREE.BoxGeometry(0.72, 0.48, 0.72),
+            new THREE.MeshBasicMaterial({ color: 0x7e22ce })
+          );
+          body.position.y = 0.24;
+          const stripe = new THREE.Mesh(
+            new THREE.BoxGeometry(0.76, 0.14, 0.76),
+            new THREE.MeshBasicMaterial({ color: 0xfacc15 })
+          );
+          stripe.position.y = 0.24;
+
+          const lidPivot = new THREE.Group();
+          lidPivot.position.set(0, 0.48, -0.36);
+          const lidMesh = new THREE.Mesh(
+            new THREE.BoxGeometry(0.76, 0.14, 0.76),
+            new THREE.MeshBasicMaterial({ color: 0xfacc15 })
+          );
+          lidMesh.position.set(0, 0.06, 0.36);
+          lidPivot.add(lidMesh);
+
+          boxGroup.add(body, stripe, lidPivot);
+          boxGroup.userData = { lidPivot };
+          scene.add(boxGroup);
+
+          const labelEl = createHazardLabelElement('📦 KOTAK MISTERI', '#facc15', '#fef08a');
+          registerBoardHazard({ type: 'MYSTERY_BOX', tileIdx, mesh: boxGroup, labelEl });
+          holdCameraAt(pos, 2.8);
+          pushActivityFeed('📦', `EVENT MUNCUL: <span class="text-amber-300 font-extrabold">Kotak Misteri</span> di lintasan!`, 'border-amber-400/75', 'rgba(46, 16, 68, 0.88)');
+          pushLog(`⚡ Event Kotak Misteri muncul di tile #${tileIdx}.`);
+        }
+      }
+
+      function triggerRailwayCrashSequence(player, pos, crossingMesh = null) {
+        const pSlot = `P${players.findIndex(pl => pl.id === player.id) + 1}`;
+        const globalTile = (TEAMS[player.teamId].startIdx + Math.max(0, player.pawn.steps)) % 52;
+        if (crossingMesh && crossingMesh.userData) {
+          crossingMesh.userData.gateClosed = true;
+        }
+        sfx.playTrainHorn();
+        holdCameraAt(pos, 4.4);
+        showFlashBanner(`🚂 AWAS KERETA! ${pSlot} - ${player.name} KETABRAK KERETA!`, 'from-red-700 via-rose-600 to-red-700');
+        showCenterSpotlight(
+          'PERLINTASAN KERETA API',
+          `🚂 <span class="text-rose-300">KERETA MELINTAS!</span>`,
+          `${pSlot} - ${player.name} tertabrak di atas rel!`,
+          '#ef4444'
+        );
+        pushActivityFeed('🚂', `${formatActorTag(player)} tertabrak <span class="text-rose-300 font-extrabold">Kereta Api</span>!`, 'border-rose-500/80', 'rgba(58, 12, 20, 0.90)');
+
+        const prevTile = mainTrackCoords[(globalTile + 51) % 52];
+        const nextTile = mainTrackCoords[(globalTile + 1) % 52];
+        const trackDir = new THREE.Vector3().subVectors(nextTile, prevTile);
+        if (trackDir.lengthSq() < 0.0001) trackDir.set(1, 0, 0);
+        trackDir.normalize();
+        const crossDir = new THREE.Vector3(-trackDir.z, 0, trackDir.x).normalize();
+
+        const train = new THREE.Group();
+        const loco = new THREE.Mesh(new THREE.BoxGeometry(1.15, 1.1, 4.4), new THREE.MeshBasicMaterial({ color: 0xdc2626 }));
+        loco.position.y = 0.68;
+        const cabin = new THREE.Mesh(new THREE.BoxGeometry(1.18, 0.55, 1.3), new THREE.MeshBasicMaterial({ color: 0xf8fafc }));
+        cabin.position.set(0, 1.32, -1.1);
+        const stripe = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.24, 4.46), new THREE.MeshBasicMaterial({ color: 0xfacc15 }));
+        stripe.position.y = 0.55;
+        const cowcatcher = new THREE.Mesh(new THREE.BoxGeometry(1.22, 0.35, 0.6), new THREE.MeshBasicMaterial({ color: 0x1e293b }));
+        cowcatcher.position.set(0, 0.28, 2.35);
+        train.add(loco, cabin, stripe, cowcatcher);
+
+        const startPos = pos.clone().addScaledVector(crossDir, -13);
+        const endPos = pos.clone().addScaledVector(crossDir, 13);
+        train.position.copy(startPos);
+        train.lookAt(endPos.clone().setY(startPos.y));
+        scene.add(train);
+
+        const turnSnapshot = currentTurnIndex;
+        armTurnWatchdog(turnSnapshot, 'EVENT_ANIMATING', 7500);
+
+        effects.push({
+          type: 'TRAIN_PASS',
+          train,
+          crossingMesh,
+          startPos,
+          endPos,
+          crossDir,
+          victim: player,
+          hitDone: false,
+          hitAnimTimer: 0,
+          progress: 0,
+          onComplete: () => {
+            clearTurnWatchdog();
+            if (turnPhase !== 'MATCH_OVER') {
+              updateTileClusters();
+              processPendingSkillQueue();
+              turnPhase = 'NEXT_TURN_DELAY';
+              phaseTimer = 1.0;
+            }
+          }
+        });
+        turnPhase = 'EVENT_ANIMATING';
+        phaseTimer = 6.8;
+      }
+
+      function checkAndTriggerTileHazard(player) {
+        if (!player || !player.pawn || player.pawn.steps < 0 || player.pawn.steps > 50) return false;
+        const globalTile = (TEAMS[player.teamId].startIdx + player.pawn.steps) % 52;
+        const hIdx = boardHazards.findIndex(h => h.tileIdx === globalTile);
+        if (hIdx === -1) return false;
+
+        const hazard = boardHazards[hIdx];
+        const pSlot = `P${players.findIndex(pl => pl.id === player.id) + 1}`;
+        const pos = mainTrackCoords[globalTile].clone();
+
+        if (isPlayerImmune(player)) {
+          sfx.playDivineFanfare();
+          holdCameraAt(pos, 3.0);
+          spawnFloatingPopup3D(pos, '👑 KEBAL EVENT!', true);
+          showFlashBanner(`👑 ${pSlot} - ${player.name} KEBAL DARI EVENT ${hazard.type}!`, 'from-yellow-500 via-amber-400 to-yellow-500');
+          return false;
+        }
+
+        boardHazards.splice(hIdx, 1);
+        if (hazard.labelEl && hazard.labelEl.parentNode) hazard.labelEl.remove();
+        updateHazardPill();
+
+        if (hazard.type === 'BASE_BOMB') {
+          scene.remove(hazard.mesh);
+          sfx.playZap();
+          triggerScreenShake(0.95);
+          holdCameraAt(pos, 3.6);
+          sendPawnBackToBase(player, '💣 MELEDAK BOM BASE!');
+          showFlashBanner(`💣 ${pSlot} - ${player.name} TERKENA BOM PINTU BASE!`, 'from-orange-700 via-red-600 to-orange-700');
+          pushActivityFeed('💣', `${formatActorTag(player)} meledak terkena <span class="text-orange-300 font-extrabold">Bom Base</span>!`, 'border-orange-500/80', 'rgba(56, 18, 10, 0.90)');
+          return true;
+        }
+
+        if (hazard.type === 'RAILWAY') {
+          triggerRailwayCrashSequence(player, pos, hazard.mesh);
+          return true;
+        }
+
+        if (hazard.type === 'BLACKHOLE') {
+          scene.remove(hazard.mesh);
+          sfx.playZap();
+          triggerScreenShake(0.8);
+          holdCameraAt(pos, 3.6);
+          const vortex = new THREE.Mesh(
+            new THREE.TorusGeometry(0.9, 0.12, 10, 24),
+            new THREE.MeshBasicMaterial({ color: 0xc084fc })
+          );
+          vortex.rotation.x = Math.PI / 2;
+          vortex.position.set(pos.x, 0.4, pos.z);
+          scene.add(vortex);
+          effects.push({ type: 'VORTEX_SWIRL', mesh: vortex, life: 1.5 });
+          sendPawnBackToBase(player, '🕳️ TERSEDOT BLACKHOLE!');
+          showFlashBanner(`🕳️ ${pSlot} - ${player.name} TERSEDOT BLACKHOLE KE BASE!`, 'from-purple-800 via-fuchsia-700 to-purple-800');
+          pushActivityFeed('🕳️', `${formatActorTag(player)} tersedot <span class="text-purple-300 font-extrabold">Blackhole</span> ke base!`, 'border-purple-500/75', 'rgba(38, 12, 56, 0.88)');
+          return true;
+        }
+
+        if (hazard.type === 'AMBLAS') {
+          scene.remove(hazard.mesh);
+          sfx.playZap();
+          holdCameraAt(pos, 3.5);
+          sendPawnBackToBase(player, '🚧 JATUH KE JALAN AMBLAS!');
+          showFlashBanner(`🚧 ${pSlot} - ${player.name} TERPEROSOK JALAN AMBLAS!`, 'from-orange-700 via-amber-600 to-orange-700');
+          pushActivityFeed('🚧', `${formatActorTag(player)} terperosok <span class="text-orange-300 font-extrabold">Jalan Amblas</span>!`, 'border-orange-500/75', 'rgba(50, 24, 10, 0.88)');
+          return true;
+        }
+
+        if (hazard.type === 'TORNADO') {
+          scene.remove(hazard.mesh);
+          sfx.playSlip();
+          triggerScreenShake(0.75);
+          holdCameraAt(pos, 3.6);
+          const newStep = Math.max(0, player.pawn.steps - 6);
+          player.pawn.steps = newStep;
+          updateTileClusters();
+          spawnFloatingPopup3D(pos, '🌪️ TERLEMPAR MUNDUR -6!', false);
+          showFlashBanner(`🌪️ ${pSlot} - ${player.name} TERHEMPAS ANGIN PUYUH MUNDUR 6 KOTAK!`, 'from-slate-700 via-cyan-800 to-slate-700');
+          pushActivityFeed('🌪️', `${formatActorTag(player)} terhempas <span class="text-slate-200 font-extrabold">Angin Puyuh (-6 kotak)</span>!`, 'border-slate-400/75', 'rgba(24, 32, 48, 0.88)');
+          return true;
+        }
+
+        if (hazard.type === 'MYSTERY_BOX') {
+          const roll = Math.random();
+          let outcome = 'BLACKHOLE';
+          if (roll < 0.05) {
+            outcome = 'LUCKY_SHOT';
+          } else {
+            const unluckyPool = ['TRAIN', 'BLACKHOLE', 'AMBLAS', 'BANANA_SELF'];
+            outcome = unluckyPool[Math.floor(Math.random() * unluckyPool.length)];
+          }
+
+          sfx.playTreasure();
+          holdCameraAt(pos, 4.4);
+          showFlashBanner(`📦 ${pSlot} - ${player.name} MEMBUKA KOTAK MISTERI...`, 'from-purple-700 via-amber-500 to-purple-700');
+
+          const turnSnapshot = currentTurnIndex;
+          armTurnWatchdog(turnSnapshot, 'EVENT_ANIMATING', 7500);
+
+          effects.push({
+            type: 'MYSTERY_BOX_OPEN',
+            mesh: hazard.mesh,
+            pos,
+            player,
+            outcome,
+            progress: 0,
+            revealed: false
+          });
+          turnPhase = 'EVENT_ANIMATING';
+          phaseTimer = 4.2;
+          return true;
+        }
+
+        return false;
+      }
+
+      // ========================================================================
+      // [MODULE 8] SISTEM SKILL GIFT PENONTON (1 KOIN - 2000 KOIN)
+      // ==========================================================================
+      function triggerGiftSkill(senderName, skillType, repeatCount = 1) {
+        if (turnPhase === 'MATCH_OVER') return;
+        const sender = (senderName || '').trim();
+        if (!sender || isBotName(sender)) return;
+
+        let senderPlayer = findViewerPlayerByName(sender);
+        if (!senderPlayer && ['UFO_SCRAMBLE', 'BOMB_BASE', 'WIPE_TEAM', 'KIAMAT', 'PLUS_10_PTS', 'GOD_SHIELD_20X'].includes(skillType)) {
+          senderPlayer = joinViewerToMatch(sender);
+        }
+        if (senderPlayer) {
+          senderPlayer.missedRolls = 0;
+          updatePlayerRosterStrip();
+        }
+
+        const senderTag = senderPlayer ? formatActorTag(senderPlayer) : `<span class="font-extrabold text-amber-300">${sender}</span>`;
+
+        if (skillType === 'PLUS_10_PTS') {
+          const p = senderPlayer || joinViewerToMatch(sender);
+          if (p) {
+            teamScores[p.teamId] += 10;
+            recordPlayerWin(p, 10);
+            broadcastStateToAdmin();
+            sfx.playDivineFanfare();
+            holdCameraAt(p.pawn.mesh.position, 3.5);
+            spawnFloatingPopup3D(p.pawn.mesh.position, '🏆 +10 POIN MENANG!', true);
+            showFlashBanner(`🏆 SULTAN ${sender} DAPAT +10 POIN MENANG UNTUK TIM ${TEAMS[p.teamId].name.toUpperCase()}!`, 'from-amber-500 via-yellow-400 to-amber-500');
+            showCenterSpotlight('GIFT SULTAN (1000 KOIN)', `${formatActorTag(p)} <span class="text-amber-300">+10 Poin Menang!</span>`, `Masuk Top 4 Leaderboard (+10 WIN)`, '#facc15');
+            pushActivityFeed('🏆', `${formatActorTag(p)} memakai <span class="text-amber-300 font-black">Skill 1000 Koin (+10 Poin Menang)</span>!`, 'border-amber-400/90', 'rgba(58, 42, 8, 0.92)');
+            pushLog(`🏆 ${sender} mengirim 1000 Koin (+10 Poin Menang Tim ${TEAMS[p.teamId].name}).`);
+          }
+          return;
+        }
+
+        if (skillType === 'GOD_SHIELD_20X') {
+          const p = senderPlayer || joinViewerToMatch(sender);
+          if (p) {
+            p.isImmune = true;
+            p.winMultiplier = 20;
+            if (p.pawn && p.pawn.mesh && p.pawn.mesh.userData.shieldGroup) {
+              p.pawn.mesh.userData.shieldGroup.visible = true;
+            }
+            updatePlayerRosterStrip();
+            sfx.playDivineFanfare();
+            holdCameraAt(p.pawn.mesh.position, 3.8);
+            spawnFloatingPopup3D(p.pawn.mesh.position, '👑 KEBAL + 20X POIN!', true);
+            showFlashBanner(`👑 DEWA ${sender} AKTIFKAN KEBAL TOTAL + 20X POIN MENANG!`, 'from-yellow-400 via-amber-300 to-yellow-500');
+            showCenterSpotlight('GIFT DEWA (2000 KOIN)', `${formatActorTag(p)} <span class="text-yellow-300">KEBAL + 20X POIN!</span>`, `Kebal Event & Lawan Sepanjang Ronde!`, '#fde047');
+            pushActivityFeed('👑', `${formatActorTag(p)} memakai <span class="text-yellow-300 font-black">Skill 2000 Koin (Kebal + 20x Poin)</span>!`, 'border-yellow-400/90', 'rgba(60, 48, 8, 0.94)');
+            pushLog(`👑 ${sender} mengirim 2000 Koin (Kebal Total + 20x Poin Menang).`);
+          }
+          return;
+        }
+
+        if (skillType === 'SNIPE_NEAR' || skillType === 'SNIPE_MULTI') {
+          const count = Math.max(1, Number(repeatCount) || 1);
+          const enemies = sortEnemiesByClosestToWin(getActiveEnemyPawns(senderPlayer));
+          if (enemies.length === 0) {
+            pendingSkillQueue.push({ sender, skillType, count });
+            showFlashBanner(`🔫 ${sender} SIAGAKAN ${count}x PELURU SNIPER!`, 'from-rose-700 via-red-600 to-rose-700');
+            pushActivityFeed('🔫', `${senderTag} menyiagakan <span class="text-rose-300 font-extrabold">${count}x Sniper</span> (menunggu target keluar)!`, 'border-rose-500/75', 'rgba(54, 14, 20, 0.88)');
+            return;
+          }
+          for (let i = 0; i < count; i++) {
+            if (i < enemies.length) {
+              firePiercingBulletAtTarget(sender, senderPlayer, enemies[i], i * 0.35);
+            } else {
+              pendingSkillQueue.push({ sender, skillType: 'SNIPE_NEAR', count: 1 });
+            }
+          }
+          const topTarget = enemies[0];
+          const tCode = `P${players.findIndex(pl => pl.id === topTarget.id) + 1}`;
+          showFlashBanner(`🔫 ${sender} TEMBAK ${count}x SNIPER (TARGET #1: ${tCode} - ${topTarget.name})!`, 'from-rose-700 via-red-600 to-rose-700');
+          showCenterSpotlight('SNIPER BERANTAI!', `${senderTag} <span class="text-rose-300">Tembak ${count}x Sniper!</span>`, `Prioritas Terdekat Finis: ${tCode} - ${topTarget.name}`, '#f43f5e');
+          pushActivityFeed('🔫', `${senderTag} menembak <span class="text-rose-300 font-extrabold">${count}x Sniper</span> (Target #1: ${tCode} - ${topTarget.name})!`, 'border-rose-500/75', 'rgba(54, 14, 20, 0.88)');
+          return;
+        }
+
+        if (skillType === 'UFO_SCRAMBLE') {
+          const activePawns = players.filter(p => p.pawn && p.pawn.steps >= 0 && p.pawn.steps < 51 && !isPlayerImmune(p));
+          if (activePawns.length === 0) {
+            showFlashBanner(`🛸 ${sender} PANGGIL UFO, TAPI BELUM ADA PION DI LINTASAN!`, 'from-teal-700 via-cyan-600 to-teal-700');
+            return;
+          }
+          sfx.playUfo();
+          cameraCinematicMode = 'WIDE_SHAKE';
+          holdCameraAt(new THREE.Vector3(0, 1, 0), 4.0);
+          triggerScreenShake(0.65);
+
+          const ufo = new THREE.Group();
+          const saucer = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 2.2, 0.55, 24), new THREE.MeshBasicMaterial({ color: 0x14b8a6 }));
+          const dome = new THREE.Mesh(new THREE.SphereGeometry(0.95, 16, 12), new THREE.MeshBasicMaterial({ color: 0x67e8f9 }));
+          dome.position.y = 0.35;
+          const beam = new THREE.Mesh(
+            new THREE.ConeGeometry(2.8, 7.5, 20, 1, true),
+            new THREE.MeshBasicMaterial({ color: 0x2dd4bf, transparent: true, opacity: 0.32, side: THREE.DoubleSide })
+          );
+          beam.position.y = -3.8;
+          ufo.add(saucer, dome, beam);
+          ufo.position.set(0, 7.2, 0);
+          scene.add(ufo);
+
+          const oldGlobals = activePawns.map(p => (TEAMS[p.teamId].startIdx + p.pawn.steps) % 52);
+          if (activePawns.length === 1) {
+            const p = activePawns[0];
+            const randTile = Math.floor(Math.random() * 51);
+            p.pawn.steps = (randTile - TEAMS[p.teamId].startIdx + 52) % 52;
+          } else {
+            const shuffled = [...oldGlobals];
+            for (let i = shuffled.length - 1; i > 0; i--) {
+              const j = Math.floor(Math.random() * (i + 1));
+              [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+            }
+            if (shuffled.every((v, idx) => v === oldGlobals[idx])) {
+              shuffled.push(shuffled.shift());
+            }
+            activePawns.forEach((p, idx) => {
+              const targetGlobal = shuffled[idx];
+              p.pawn.steps = (targetGlobal - TEAMS[p.teamId].startIdx + 52) % 52;
+            });
+          }
+
+          effects.push({ type: 'UFO_ABDUCT', mesh: ufo, pawns: activePawns, progress: 0 });
+          showFlashBanner(`🛸 ${sender} PANGGIL UFO MENGACAK POSISI SEMUA PION AKTIF!`, 'from-teal-700 via-cyan-600 to-teal-700');
+          showCenterSpotlight('UFO INVASION (5 KOIN)', `${senderTag} <span class="text-teal-300">Acak Posisi Pion!</span>`, `${activePawns.length} pion aktif diacak oleh UFO!`, '#14b8a6');
+          pushActivityFeed('🛸', `${senderTag} memanggil <span class="text-teal-300 font-extrabold">UFO Acak Posisi</span> (${activePawns.length} pion)!`, 'border-teal-400/80', 'rgba(12, 48, 46, 0.90)');
+          return;
+        }
+
+        if (skillType === 'BOMB_BASE') {
+          const availableSpawns = [];
+          TEAMS.forEach((t, tIdx) => {
+            if (senderPlayer && senderPlayer.teamId === tIdx) return;
+            const hasBomb = boardHazards.some(h => h.type === 'BASE_BOMB' && h.tileIdx === t.startIdx);
+            if (!hasBomb) availableSpawns.push(tIdx);
+          });
+          if (availableSpawns.length === 0) {
+            showFlashBanner(`💣 SEMUA PINTU BASE LAWAN SUDAH DIPASANG BOM!`, 'from-orange-700 via-red-600 to-orange-700');
+            return;
+          }
+          const targetTeam = availableSpawns[Math.floor(Math.random() * availableSpawns.length)];
+          const tileIdx = TEAMS[targetTeam].startIdx;
+          const pos = mainTrackCoords[tileIdx];
+
+          const bombGrp = new THREE.Group();
+          bombGrp.position.set(pos.x, 0.25, pos.z);
+          const sphere = new THREE.Mesh(new THREE.SphereGeometry(0.42, 14, 14), new THREE.MeshBasicMaterial({ color: 0x111827 }));
+          const fuse = new THREE.Mesh(new THREE.SphereGeometry(0.14, 8, 8), new THREE.MeshBasicMaterial({ color: 0xef4444 }));
+          fuse.position.y = 0.45;
+          bombGrp.add(sphere, fuse);
+          scene.add(bombGrp);
+
+          const labelEl = createHazardLabelElement(`💣 BOM BASE ${TEAMS[targetTeam].name.toUpperCase()}`, '#fb923c', '#ffedd5');
+          registerBoardHazard({ type: 'BASE_BOMB', tileIdx, mesh: bombGrp, labelEl });
+          sfx.playCharge();
+          holdCameraAt(pos, 3.0);
+          showFlashBanner(`💣 ${sender} PASANG BOM DI BASE TIM ${TEAMS[targetTeam].name.toUpperCase()}!`, 'from-orange-700 via-red-600 to-orange-700');
+          showCenterSpotlight('JEBAKAN BOM BASE (10 KOIN)', `${senderTag} <span class="text-orange-300">Pasang Bom Base!</span>`, `Target: Pintu Base Tim ${TEAMS[targetTeam].name}`, '#f97316');
+          pushActivityFeed('💣', `${senderTag} memasang <span class="text-orange-300 font-extrabold">Bom Waktu</span> di Base ${TEAMS[targetTeam].name}!`, 'border-orange-500/80', 'rgba(56, 18, 10, 0.90)');
+          return;
+        }
+
+        if (skillType === 'WIPE_TEAM') {
+          const enemyTeams = [0, 1, 2, 3].filter(tIdx => {
+            if (senderPlayer && senderPlayer.teamId === tIdx) return false;
+            return players.some(p => p.teamId === tIdx && p.pawn && p.pawn.steps >= 0 && p.pawn.steps < 57 && !isPlayerImmune(p));
+          });
+          if (enemyTeams.length === 0) {
+            showFlashBanner(`⚡ ${sender} PAKAI WIPE OUT, TAPI BELUM ADA PION LAWAN KELUAR!`, 'from-purple-700 via-indigo-600 to-purple-700');
+            return;
+          }
+          const targetTeam = enemyTeams[Math.floor(Math.random() * enemyTeams.length)];
+          const victims = players.filter(p => p.teamId === targetTeam && p.pawn && p.pawn.steps >= 0 && p.pawn.steps < 57 && !isPlayerImmune(p));
+          sfx.playZap();
+          triggerScreenShake(1.05);
+          cameraCinematicMode = 'WIDE_SHAKE';
+          holdCameraAt(new THREE.Vector3(0, 1, 0), 3.6);
+
+          victims.forEach(v => {
+            const bolt = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.28, 12, 8), new THREE.MeshBasicMaterial({ color: 0xc084fc }));
+            bolt.position.set(v.pawn.mesh.position.x, 6, v.pawn.mesh.position.z);
+            scene.add(bolt);
+            effects.push({ type: 'LIGHTNING_BOLT', mesh: bolt, life: 0.9 });
+            sendPawnBackToBase(v, '⚡ WIPE OUT TIM!');
+          });
+
+          showFlashBanner(`⚡ ${sender} WIPE OUT SELURUH TIM ${TEAMS[targetTeam].name.toUpperCase()}!`, 'from-purple-800 via-fuchsia-600 to-purple-800');
+          showCenterSpotlight('WIPE OUT 1 TIM (20 KOIN)', `${senderTag} <span class="text-purple-300">Wipe Out Tim ${TEAMS[targetTeam].name}!</span>`, `${victims.length} pion dipulangkan sekaligus!`, '#a855f7');
+          pushActivityFeed('⚡', `${senderTag} menyambar <span class="text-purple-300 font-extrabold">Wipe Out Tim ${TEAMS[targetTeam].name}</span>!`, 'border-purple-500/85', 'rgba(38, 12, 56, 0.92)');
+          return;
+        }
+
+        if (skillType === 'KIAMAT') {
+          const allVictims = players.filter(p => {
+            if (senderPlayer && p.teamId === senderPlayer.teamId) return false;
+            return p.pawn && p.pawn.steps >= 0 && p.pawn.steps < 57 && !isPlayerImmune(p);
+          });
+          sfx.playZap();
+          triggerScreenShake(1.45);
+          cameraCinematicMode = 'WIDE_SHAKE';
+          holdCameraAt(new THREE.Vector3(0, 1, 0), 4.2);
+
+          for (let m = 0; m < 10; m++) {
+            const meteor = new THREE.Mesh(new THREE.DodecahedronGeometry(0.65), new THREE.MeshBasicMaterial({ color: 0xf97316 }));
+            const tx = (Math.random() - 0.5) * 14;
+            const tz = (Math.random() - 0.5) * 14;
+            meteor.position.set(tx + 4, 14 + Math.random() * 6, tz + 4);
+            scene.add(meteor);
+            effects.push({ type: 'METEOR_STRIKE', mesh: meteor, targetPos: new THREE.Vector3(tx, 0.2, tz), speed: 24 + Math.random() * 8 });
+          }
+
+          allVictims.forEach(v => sendPawnBackToBase(v, '☄️ KIAMAT PAPAN!'));
+          showFlashBanner(`☄️ ${sender} PANGGIL KIAMAT PAPAN! SEMUA LAWAN PULANG KE BASE!`, 'from-red-800 via-orange-600 to-red-800');
+          showCenterSpotlight('KIAMAT PAPAN (100 KOIN)', `${senderTag} <span class="text-red-300">KIAMAT METEOR!</span>`, `${allVictims.length} pion lawan hancur kembali ke base!`, '#ef4444');
+          pushActivityFeed('☄️', `${senderTag} menurunkan <span class="text-red-300 font-black">KIAMAT PAPAN</span> (${allVictims.length} pion pulang)!`, 'border-red-500/90', 'rgba(62, 12, 16, 0.94)');
+        }
+      }
+
+      function processPendingSkillQueue() {
+        if (pendingSkillQueue.length === 0) return;
+        const item = pendingSkillQueue[0];
+        const senderPlayer = findViewerPlayerByName(item.sender);
+        const enemies = sortEnemiesByClosestToWin(getActiveEnemyPawns(senderPlayer));
+        if (enemies.length > 0) {
+          pendingSkillQueue.shift();
+          firePiercingBulletAtTarget(item.sender, senderPlayer, enemies[0], 0);
+        }
+      }
+
+      // ========================================================================
+      // [MODULE 9] LOGIKA PERGERAKAN PION, DADU, & ALUR GILIRAN
+      // ==========================================================================
+      function getStepWorldPosition(teamId, steps) {
+        if (steps < 0) return baseSlotCoords[teamId][0].clone();
+        if (steps <= 50) {
+          const gIdx = (TEAMS[teamId].startIdx + steps) % 52;
+          return mainTrackCoords[gIdx].clone();
+        }
+        const hIdx = Math.min(5, steps - 51);
+        return homeStretchCoords[teamId][hIdx].clone();
+      }
+
+      function updateTileClusters() {
+        const groups = new Map();
+        players.forEach(p => {
+          if (!p.pawn || !p.pawn.mesh) return;
+          if (p.pawn.steps < 0) {
+            const teamMembers = players.filter(m => m.teamId === p.teamId);
+            const slotIdx = Math.min(1, Math.max(0, teamMembers.indexOf(p)));
+            const basePos = baseSlotCoords[p.teamId][slotIdx];
+            p.pawn.mesh.position.set(basePos.x, 0.18, basePos.z);
+            p.pawn.mesh.scale.setScalar(1.0);
+            return;
+          }
+          const key = p.pawn.steps <= 50
+            ? `M_${(TEAMS[p.teamId].startIdx + p.pawn.steps) % 52}`
+            : `H_${p.teamId}_${p.pawn.steps}`;
+          if (!groups.has(key)) groups.set(key, []);
+          groups.get(key).push(p);
+        });
+
+        groups.forEach(list => {
+          const count = list.length;
+          const scale = count === 1 ? 1.0 : count === 2 ? 0.78 : 0.65;
+          const radius = count === 1 ? 0 : 0.34;
+          list.forEach((p, i) => {
+            const basePos = getStepWorldPosition(p.teamId, p.pawn.steps);
+            const ang = (i / count) * Math.PI * 2;
+            p.pawn.mesh.position.set(
+              basePos.x + Math.cos(ang) * radius,
+              0.18,
+              basePos.z + Math.sin(ang) * radius
+            );
+            p.pawn.mesh.scale.setScalar(scale);
+          });
+        });
+      }
+
+      function sendPawnBackToBase(player, reasonText = '💥 PULANG KE BASE!') {
+        if (!player || !player.pawn) return;
+        const oldPos = player.pawn.mesh.position.clone();
+        player.pawn.steps = -1;
+        player.failedBaseRolls = 0;
+        spawnFloatingPopup3D(oldPos, reasonText, false);
+        updateTileClusters();
+      }
+
+      function getActiveEnemyPawns(senderPlayer) {
+        return players.filter(p => {
+          if (senderPlayer && p.teamId === senderPlayer.teamId) return false;
+          if (isPlayerImmune(p)) return false;
+          return p.pawn && p.pawn.steps >= 0 && p.pawn.steps < 57;
+        });
+      }
+
+      function sortEnemiesByClosestToWin(list) {
+        return [...list].sort((a, b) => (b.pawn ? b.pawn.steps : -1) - (a.pawn ? a.pawn.steps : -1));
+      }
+
+      function firePiercingBulletAtTarget(senderName, senderPlayer, targetPlayer, delaySec = 0) {
+        if (!targetPlayer || !targetPlayer.pawn) return;
+        const startOrigin = senderPlayer && senderPlayer.pawn
+          ? senderPlayer.pawn.mesh.position.clone().add(new THREE.Vector3(0, 1.4, 0))
+          : new THREE.Vector3(0, 8, 0);
+
+        const bullet = new THREE.Mesh(
+          new THREE.SphereGeometry(0.28, 10, 10),
+          new THREE.MeshBasicMaterial({ color: 0xf43f5e })
+        );
+        bullet.position.copy(startOrigin);
+        bullet.visible = delaySec <= 0;
+        scene.add(bullet);
+
+        activeBullets.push({
+          mesh: bullet,
+          targetId: targetPlayer.id,
+          senderName,
+          delay: delaySec,
+          speed: 28
+        });
+      }
+
+      function onPawnFinishMoving(player) {
+        if (!player || !player.pawn) return;
+        const pCode = `P${players.findIndex(pl => pl.id === player.id) + 1}`;
+
+        if (player.pawn.steps >= 57) {
+          player.pawn.steps = -1;
+          const mult = player.winMultiplier || 1;
+          teamScores[player.teamId] += mult;
+          recordPlayerWin(player, mult);
+          broadcastStateToAdmin();
+          sfx.playWin();
+          holdCameraAt(new THREE.Vector3(0, 1, 0), 4.8);
+          showFlashBanner(`🏆 ${pCode} - ${player.name} MENCAPAI FINIS (+${mult} POIN MENANG)!`, 'from-amber-500 via-yellow-400 to-amber-500');
+          showCenterSpotlight('FINIS & MENANG!', `${formatActorTag(player)} <span class="text-amber-300">+${mult} Poin Menang!</span>`, `Tim ${TEAMS[player.teamId].name} mendapatkan poin kemenangan!`, '#facc15');
+          pushActivityFeed('🏆', `${formatActorTag(player)} mencapai <span class="text-amber-300 font-black">Garis Finis (+${mult} Poin)</span>!`, 'border-amber-400/90', 'rgba(58, 42, 8, 0.92)');
+
+          if (teamScores[player.teamId] >= 3) {
+            turnPhase = 'MATCH_OVER';
+            phaseTimer = 5.0;
+            document.getElementById('winner-team-badge').textContent = `TIM ${TEAMS[player.teamId].name.toUpperCase()} JUARA!`;
+            document.getElementById('winner-name').textContent = `${pCode} - ${player.name}`;
+            document.getElementById('winner-bonus-text').textContent = `Skor Tim ${TEAMS[player.teamId].name}: ${teamScores[player.teamId]} Poin Menang!`;
+            document.getElementById('winner-overlay').classList.remove('hidden');
+            return;
+          }
+        }
+
+        const triggered = checkAndTriggerTileHazard(player);
+        if (triggered) {
+          if (turnPhase === 'MOVING' || turnPhase === 'EVENT_ANIMATING') return;
+          turnPhase = 'NEXT_TURN_DELAY';
+          phaseTimer = 1.15;
+          return;
+        }
+
+        if (player.pawn.steps >= 0 && player.pawn.steps < 51) {
+          const globalTile = (TEAMS[player.teamId].startIdx + player.pawn.steps) % 52;
+          if (!SAFE_INDICES.has(globalTile)) {
+            const rivalsHere = players.filter(other => {
+              if (other.id === player.id || other.teamId === player.teamId) return false;
+              if (!other.pawn || other.pawn.steps < 0 || other.pawn.steps >= 51) return false;
+              const otherGlobal = (TEAMS[other.teamId].startIdx + other.pawn.steps) % 52;
+              return otherGlobal === globalTile;
+            });
+
+            rivalsHere.forEach(victim => {
+              if (isPlayerImmune(victim)) {
+                sfx.playDivineFanfare();
+                spawnFloatingPopup3D(victim.pawn.mesh.position, '👑 KEBAL INJAK!', true);
+              } else {
+                sfx.playZap();
+                holdCameraAt(victim.pawn.mesh.position, 3.2);
+                sendPawnBackToBase(victim, '💥 DIINJAK LAWAN!');
+                showFlashBanner(`💥 ${pCode} - ${player.name} MENGINJAK ${victim.name} KE BASE!`, 'from-amber-600 via-red-600 to-amber-600');
+              }
+            });
+          }
+        }
+
+        updateTileClusters();
+        processPendingSkillQueue();
+
+        // Jeda 1 detik setelah pion selesai jalan sebelum pindah giliran
+        if (diceValue === 6) {
+          turnPhase = 'WAITING_FOR_ROLL';
+          phaseTimer = 1.25;
+          updateTurnHUD();
+        } else {
+          turnPhase = 'NEXT_TURN_DELAY';
+          phaseTimer = 1.05;
+        }
+      }
+
+      function rollFairDice(player) {
+        const arr = new Uint32Array(1);
+        let val = 1;
+        if (window.crypto && window.crypto.getRandomValues) {
+          window.crypto.getRandomValues(arr);
+          val = (arr[0] % 6) + 1;
+        } else {
+          val = Math.floor(Math.random() * 6) + 1;
+        }
+
+        if (player && player.pawn && player.pawn.steps < 0) {
+          const chanceSix = Math.min(0.45, 0.28 + (player.failedBaseRolls || 0) * 0.04);
+          if (Math.random() < chanceSix) val = 6;
+          if (val === 6) player.failedBaseRolls = 0;
+          else player.failedBaseRolls = (player.failedBaseRolls || 0) + 1;
+        }
+        return val;
+      }
+
+      function startDiceRoll(player) {
+        diceValue = rollFairDice(player);
+        turnPhase = 'ROLLING';
+        phaseTimer = 1.05;
+        sfx.playDiceTick();
+        updateTurnHUD();
+      }
+
+      function advanceToNextTurn() {
+        clearTurnWatchdog();
+        totalTurnsPlayed++;
+        turnsUntilEvent--;
+
+        if (turnsUntilEvent <= 0) {
+          turnsUntilEvent = EVENT_INTERVAL;
+          spawnPersistentRandomEvent();
+        }
+
+        const pill = document.getElementById('event-countdown-pill');
+        if (pill) pill.textContent = `⚡${turnsUntilEvent}`;
+
+        currentTurnIndex = (currentTurnIndex + 1) % players.length;
+        const nextP = players[currentTurnIndex];
+
+        if (nextP && nextP.slipTurns > 0) {
+          nextP.slipTurns = 0;
+          const pCode = `P${currentTurnIndex + 1}`;
+          sfx.playSlip();
+          holdCameraAt(nextP.pawn.mesh.position, 2.2);
+          showFlashBanner(`🍌 ${pCode} - ${nextP.name} KEPLESET PISANG (LEWAT 1 GILIRAN)!`, 'from-amber-700 via-yellow-600 to-amber-700');
+          updatePlayerRosterStrip();
+          turnPhase = 'NEXT_TURN_DELAY';
+          phaseTimer = 1.3;
+          updateTurnHUD();
+          broadcastStateToAdmin();
+          return;
+        }
+
+        turnPhase = 'WAITING_FOR_ROLL';
+        phaseTimer = nextP && nextP.isBot ? 1.1 : 1.6;
+        updateTurnHUD();
+        updatePlayerRosterStrip();
+        broadcastStateToAdmin();
+      }
+
+      // ========================================================================
+      // [MODULE 10] MANAJEMEN PEMAIN (JOIN, KICK AFK, PISANG ANTI-SPAM, RESET)
+      // ==========================================================================
+      function isBotName(name) {
+        const lower = String(name || '').toLowerCase();
+        return BOT_NAMES.some(b => b.toLowerCase() === lower) || lower.startsWith('bot ');
+      }
+
+      function isPlayerImmune(player) {
+        return !!(player && player.isImmune);
+      }
+
+      function findViewerPlayerByName(name) {
+        const norm = String(name || '').trim().toLowerCase();
+        return players.find(p => !p.isBot && p.normName === norm) || null;
+      }
+
+      function createBotPlayerForTeam(teamId) {
+        const isSecondary = players.some(pl => pl.teamId === teamId);
+        const botName = isSecondary ? `${BOT_NAMES[teamId]} 2` : BOT_NAMES[teamId];
+        const pawnMesh = createPawnMesh(TEAMS[teamId].color, isSecondary);
+        scene.add(pawnMesh);
+        const tagEl = document.createElement('div');
+        tagEl.className = 'pawn-tag';
+        tagEl.style.background = TEAMS[teamId].hex;
+        tagEl.style.color = '#ffffff';
+        overlay2D.appendChild(tagEl);
+
+        return {
+          id: Math.random().toString(36).slice(2, 9),
+          name: botName,
+          normName: botName.toLowerCase(),
+          teamId,
+          isBot: true,
+          isImmune: false,
+          winMultiplier: 1,
+          rollCharges: 99,
+          missedRolls: 0,
+          failedBaseRolls: 0,
+          slipTurns: 0,
+          slipAnimTimer: 0,
+          pawn: { steps: -1, mesh: pawnMesh },
+          tagEl
+        };
+      }
+
+      function syncRosterSlots() {
+        const humanCount = players.filter(p => !p.isBot).length;
+        const targetTotal = humanCount >= 5 ? 8 : 4;
+
+        // Hapus bot berlebih jika pemain asli turun kembali ke <= 4
+        while (players.length > targetTotal) {
+          let removeIdx = -1;
+          for (let i = players.length - 1; i >= 0; i--) {
+            if (players[i].isBot) { removeIdx = i; break; }
+          }
+          if (removeIdx === -1) break;
+          const removed = players[removeIdx];
+          if (removed.pawn && removed.pawn.mesh) scene.remove(removed.pawn.mesh);
+          if (removed.tagEl && removed.tagEl.parentNode) removed.tagEl.remove();
+          players.splice(removeIdx, 1);
+        }
+
+        // Isi slot kosong dengan Bot agar total selalu 4 atau 8 pemain (2 per tim)
+        while (players.length < targetTotal) {
+          const teamCounts = [0, 0, 0, 0];
+          players.forEach(p => teamCounts[p.teamId]++);
+          const chosenTeam = teamCounts.indexOf(Math.min(...teamCounts));
+          players.push(createBotPlayerForTeam(chosenTeam));
+        }
+
+        if (currentTurnIndex >= players.length) currentTurnIndex = 0;
+      }
+
+      function joinViewerToMatch(rawName) {
+        const clean = String(rawName || '').trim().slice(0, 16);
+        if (!clean || isBotName(clean)) return null;
+        const norm = clean.toLowerCase();
+
+        const existing = players.find(p => !p.isBot && p.normName === norm);
+        if (existing) {
+          existing.missedRolls = 0;
+          updatePlayerRosterStrip();
+          return existing;
+        }
+
+        const botIdx = players.findIndex(p => p.isBot);
+        if (botIdx !== -1) {
+          const oldBot = players[botIdx];
+          if (oldBot.pawn && oldBot.pawn.mesh) scene.remove(oldBot.pawn.mesh);
+          if (oldBot.tagEl && oldBot.tagEl.parentNode) oldBot.tagEl.remove();
+
+          const isSecondary = players.some((pl, idx) => idx !== botIdx && pl.teamId === oldBot.teamId);
+          const pawnMesh = createPawnMesh(TEAMS[oldBot.teamId].color, isSecondary);
+          scene.add(pawnMesh);
+
+          const tagEl = document.createElement('div');
+          tagEl.className = 'pawn-tag';
+          tagEl.style.background = TEAMS[oldBot.teamId].hex;
+          tagEl.style.color = '#ffffff';
+          overlay2D.appendChild(tagEl);
+
+          const newPlayer = {
+            id: Math.random().toString(36).slice(2, 9),
+            name: clean,
+            normName: norm,
+            teamId: oldBot.teamId,
+            isBot: false,
+            isImmune: false,
+            winMultiplier: 1,
+            rollCharges: 3,
+            missedRolls: 0,
+            failedBaseRolls: 0,
+            slipTurns: 0,
+            slipAnimTimer: 0,
+            pawn: { steps: -1, mesh: pawnMesh },
+            tagEl
+          };
+          players[botIdx] = newPlayer;
+          updateTileClusters();
+          updatePlayerRosterStrip();
+          broadcastStateToAdmin();
+          sfx.playJoin();
+
+          const pCode = `P${botIdx + 1}`;
+          showCenterSpotlight('PEMAIN BARU BERGABUNG!', `${formatActorTag(newPlayer)}`, `Masuk Tim ${TEAMS[newPlayer.teamId].name} (+3 Charge Dadu)`, TEAMS[newPlayer.teamId].hex);
+          pushActivityFeed('🎮', `${formatActorTag(newPlayer)} bergabung ke <span class="font-extrabold">Tim ${TEAMS[newPlayer.teamId].name}</span>!`, 'border-emerald-400/80', 'rgba(10, 46, 36, 0.90)');
+          pushLog(`🎮 ${pCode} - ${clean} bergabung di Tim ${TEAMS[newPlayer.teamId].name}.`);
+          return newPlayer;
+        }
+
+        if (players.length < 8) {
+          const teamCounts = [0, 0, 0, 0];
+          players.forEach(p => teamCounts[p.teamId]++);
+          const chosenTeam = teamCounts.indexOf(Math.min(...teamCounts));
+          const pawnMesh = createPawnMesh(TEAMS[chosenTeam].color, true);
+          scene.add(pawnMesh);
+
+          const tagEl = document.createElement('div');
+          tagEl.className = 'pawn-tag';
+          tagEl.style.background = TEAMS[chosenTeam].hex;
+          tagEl.style.color = '#ffffff';
+          overlay2D.appendChild(tagEl);
+
+          const newPlayer = {
+            id: Math.random().toString(36).slice(2, 9),
+            name: clean,
+            normName: norm,
+            teamId: chosenTeam,
+            isBot: false,
+            isImmune: false,
+            winMultiplier: 1,
+            rollCharges: 3,
+            missedRolls: 0,
+            failedBaseRolls: 0,
+            slipTurns: 0,
+            slipAnimTimer: 0,
+            pawn: { steps: -1, mesh: pawnMesh },
+            tagEl
+          };
+          players.push(newPlayer);
+          const pCode = `P${players.length}`;
+
+          // Jika baru 5 pemain asli, otomatis lengkapi 3 slot sisanya dengan Bot menjadi 8 slot
+          syncRosterSlots();
+          updateTileClusters();
+          updatePlayerRosterStrip();
+          broadcastStateToAdmin();
+          sfx.playJoin();
+
+          showCenterSpotlight('MODE CO-OP 8 PEMAIN AKTIF!', `${formatActorTag(newPlayer)}`, `Masuk Tim ${TEAMS[chosenTeam].name} • Slot dilengkapi Bot jadi 8 Pemain`, TEAMS[chosenTeam].hex);
+          pushActivityFeed('🤝', `${formatActorTag(newPlayer)} memicu <span class="font-extrabold">Mode 8 Pemain Co-op</span> (sisa slot diisi Bot)!`, 'border-cyan-400/80', 'rgba(12, 38, 56, 0.90)');
+          pushLog(`🤝 ${pCode} - ${clean} bergabung (total otomatis 8 slot dengan Bot).`);
+          return newPlayer;
+        }
+
+        return null;
+      }
+
+      function kickInactivePlayer(playerIndex) {
+        const p = players[playerIndex];
+        if (!p || p.isBot) return;
+        const pCode = `P${playerIndex + 1}`;
+        sfx.playKick();
+        showFlashBanner(`💤 ${pCode} - ${p.name} DI-KICK (5x TIDAK KOCOK DADU)!`, 'from-slate-700 via-rose-800 to-slate-700');
+        pushActivityFeed('💤', `${formatActorTag(p)} <span class="text-rose-300 font-extrabold">di-kick</span> karena 5x tidak ketik roll!`, 'border-rose-500/75', 'rgba(48, 16, 24, 0.88)');
+        pushLog(`💤 ${pCode} - ${p.name} di-kick (AFK 5 giliran).`);
+
+        if (p.pawn && p.pawn.mesh) scene.remove(p.pawn.mesh);
+        if (p.tagEl && p.tagEl.parentNode) p.tagEl.remove();
+
+        const teamId = p.teamId;
+        players[playerIndex] = createBotPlayerForTeam(teamId);
+        syncRosterSlots();
+
+        updateTileClusters();
+        updatePlayerRosterStrip();
+        broadcastStateToAdmin();
+      }
+
+      function dropBananaPeelOnTarget(senderName, targetSlotIndex) {
+        const sender = String(senderName || 'Penonton').trim();
+        const senderKey = sender.toLowerCase();
+        const target = players[targetSlotIndex];
+        if (!target) return;
+
+        const cdUntil = bananaCooldownBySender.get(senderKey) || 0;
+        if (totalTurnsPlayed < cdUntil) {
+          const rem = cdUntil - totalTurnsPlayed;
+          pushLog(`⏳ Anti-Spam: ${sender} masih cooldown pisang (${rem} giliran lagi).`);
+          return;
+        }
+
+        bananaCooldownBySender.set(senderKey, totalTurnsPlayed + BANANA_COOLDOWN_TURNS);
+        const tCode = `P${targetSlotIndex + 1}`;
+        const senderPlayer = findViewerPlayerByName(sender);
+        const senderLabel = senderPlayer ? formatActorTag(senderPlayer) : `<span class="font-extrabold text-amber-300">${sender}</span>`;
+
+        if (isPlayerImmune(target)) {
+          sfx.playDivineFanfare();
+          spawnFloatingPopup3D(target.pawn.mesh.position, '👑 KEBAL PISANG!', true);
+          pushActivityFeed('👑', `${senderLabel} lempar pisang ke ${tCode} - ${target.name}, tapi <span class="text-yellow-300 font-extrabold">KEBAL</span>!`, 'border-yellow-400/80', 'rgba(54, 42, 10, 0.88)');
+          return;
+        }
+
+        target.slipTurns = 1;
+        target.slipAnimTimer = 1.25;
+        sfx.playSlip();
+        holdCameraAt(target.pawn.mesh.position, 2.8);
+        spawnFloatingPopup3D(target.pawn.mesh.position, '🍌 KEPLESET PISANG!', false);
+        showFlashBanner(`🍌 ${sender} MENARUH KULIT PISANG DI ${tCode} - ${target.name}!`, 'from-amber-600 via-yellow-500 to-amber-600');
+        pushActivityFeed('🍌', `${senderLabel} menaruh <span class="text-amber-300 font-extrabold">kulit pisang</span> di ${formatActorTag(target)}!`, 'border-amber-400/85', 'rgba(56, 40, 10, 0.90)');
+        pushLog(`🍌 ${sender} menjebak ${tCode} - ${target.name} dengan kulit pisang (Cooldown 15 giliran).`);
+        updatePlayerRosterStrip();
+      }
+
+      function initMatch() {
+        clearTurnWatchdog();
+        clearAllBoardHazards();
+        activeBullets.forEach(b => scene.remove(b.mesh));
+        activeBullets = [];
+        effects.forEach(ef => {
+          if (ef.mesh) scene.remove(ef.mesh);
+          if (ef.train) scene.remove(ef.train);
+        });
+        effects = [];
+        pendingSkillQueue = [];
+
+        players.forEach(p => {
+          if (p.pawn && p.pawn.mesh) scene.remove(p.pawn.mesh);
+          if (p.tagEl && p.tagEl.parentNode) p.tagEl.remove();
+        });
+        players = [];
+        teamScores = [0, 0, 0, 0];
+        currentTurnIndex = 0;
+        turnsUntilEvent = EVENT_INTERVAL;
+
+        buildClassicCrossBoard();
+        buildRelaxingEnvironment(currentSceneIndex);
+        currentSceneIndex = (currentSceneIndex + 1) % RELAXING_SCENES.length;
+
+        for (let i = 0; i < 4; i++) {
+          const pawnMesh = createPawnMesh(TEAMS[i].color, false);
+          scene.add(pawnMesh);
+          const tagEl = document.createElement('div');
+          tagEl.className = 'pawn-tag';
+          tagEl.style.background = TEAMS[i].hex;
+          tagEl.style.color = '#ffffff';
+          overlay2D.appendChild(tagEl);
+
+          players.push({
+            id: Math.random().toString(36).slice(2, 9),
+            name: BOT_NAMES[i],
+            normName: BOT_NAMES[i].toLowerCase(),
+            teamId: i,
+            isBot: true,
+            isImmune: false,
+            winMultiplier: 1,
+            rollCharges: 99,
+            missedRolls: 0,
+            failedBaseRolls: 0,
+            slipTurns: 0,
+            slipAnimTimer: 0,
+            pawn: { steps: -1, mesh: pawnMesh },
+            tagEl
+          });
+        }
+
+        document.getElementById('winner-overlay').classList.add('hidden');
+        turnPhase = 'WAITING_FOR_ROLL';
+        phaseTimer = 1.2;
+        updateTileClusters();
+        updateTurnHUD();
+        updatePlayerRosterStrip();
+        renderTopWinnersLeaderboard();
+        broadcastStateToAdmin();
+      }
+
+      // ========================================================================
+      // [MODULE 11] PENGATUR HUD PENONTON, LEADERBOARD, & PROYEKSI LABEL 3D
+      // ==========================================================================
+      function formatActorTag(player) {
+        if (!player) return '<span class="font-extrabold text-white">Penonton</span>';
+        const idx = players.findIndex(pl => pl.id === player.id);
+        const code = idx >= 0 ? `P${idx + 1}` : 'P?';
+        const hex = (TEAMS[player.teamId] && TEAMS[player.teamId].hex) || '#ef4444';
+        return `<span class="px-1 rounded text-[9px] font-black text-white mr-1" style="background:${hex}">${code}</span><span class="font-extrabold text-white">${player.name}</span>`;
+      }
+
+      function pushLog(text) {
+        if (syncChannel) syncChannel.postMessage({ type: 'LOG_EVENT', text });
+      }
+
+      function broadcastStateToAdmin() {
+        if (!syncChannel) return;
+        const curr = players[currentTurnIndex];
+        const turnText = curr ? `Giliran: P${currentTurnIndex + 1} - ${curr.name}` : 'Giliran: -';
+        syncChannel.postMessage({
+          type: 'STATE_SYNC',
+          state: {
+            turnText,
+            hazardCount: boardHazards.length,
+            turnsUntilEvent,
+            teamScores: [...teamScores],
+            players: players.map(p => ({
+              id: p.id,
+              name: p.name,
+              teamId: p.teamId,
+              isBot: p.isBot,
+              isImmune: p.isImmune,
+              rollCharges: p.rollCharges,
+              missedRolls: p.missedRolls
+            }))
+          }
+        });
+      }
+
+      function renderTopWinnersLeaderboard() {
+        const listEl = document.getElementById('top-winners-list');
+        if (!listEl) return;
+        const entries = Array.from(playerWinLeaderboard.values())
+          .sort((a, b) => b.wins - a.wins)
+          .slice(0, 4);
+        if (entries.length === 0) {
+          listEl.innerHTML = '<div class="text-[8.5px] text-white/45 italic">Belum ada pemenang</div>';
+          return;
+        }
+        const medals = ['🥇', '🥈', '🥉', '4.'];
+        listEl.innerHTML = entries.map((e, i) => {
+          const hex = (TEAMS[e.teamId] && TEAMS[e.teamId].hex) || '#facc15';
+          return `
+            <div class="flex items-center justify-between gap-1">
+              <div class="flex items-center gap-1 truncate">
+                <span class="text-[9px]">${medals[i]}</span>
+                <span class="w-1.5 h-1.5 rounded-full flex-shrink-0" style="background:${hex}"></span>
+                <span class="truncate text-white font-bold">${e.name}</span>
+              </div>
+              <span class="text-amber-300 font-black flex-shrink-0">${e.wins}x</span>
+            </div>
+          `;
+        }).join('');
+      }
+
+      function spawnFloatingPopup3D(worldPos, text, isPositive = true) {
+        const el = document.createElement('div');
+        el.className = 'float-score';
+        el.style.color = isPositive ? '#fde047' : '#fb7185';
+        el.textContent = text;
+        overlay2D.appendChild(el);
+        projectSingleElement(el, new THREE.Vector3(worldPos.x, (worldPos.y || 0.5) + 1.6, worldPos.z));
+        setTimeout(() => { if (el.parentNode) el.remove(); }, 1500);
+      }
+
+      function showFlashBanner(text, gradClass = 'from-indigo-700 via-purple-600 to-indigo-700') {
+        const slot = document.getElementById('flash-banner-slot');
+        if (!slot) return;
+        slot.innerHTML = `
+          <div class="flash-banner bg-gradient-to-r ${gradClass} text-white font-extrabold text-[10px] px-3 py-1 rounded-xl shadow-lg border border-white/30 text-center max-w-[94%]">
+            ${text}
+          </div>
+        `;
+      }
+
+      function showCenterSpotlight(kicker, titleHtml, subText, borderHex = '#facc15') {
+        const slot = document.getElementById('center-spotlight-slot');
+        if (!slot) return;
+        slot.innerHTML = `
+          <div class="center-spotlight-card rounded-2xl px-4 py-2.5 text-center max-w-[88%]" style="border-color:${borderHex}">
+            <div class="text-[8.5px] font-black uppercase tracking-widest text-amber-300">${kicker}</div>
+            <div class="font-game text-base font-bold text-white leading-tight mt-0.5">${titleHtml}</div>
+            <div class="text-[10px] font-bold text-slate-200 mt-0.5">${subText}</div>
+          </div>
+        `;
+      }
+
+      function pushActivityFeed(icon, htmlMsg, borderClass = 'border-white/20', bgRgba = 'rgba(15, 23, 42, 0.86)') {
+        const stack = document.getElementById('activity-feed-stack');
+        if (!stack) return;
+        const card = document.createElement('div');
+        card.className = `activity-toast rounded-xl px-2.5 py-1 border ${borderClass} text-[9.5px] font-bold text-white shadow-md flex items-center gap-1.5`;
+        card.style.background = bgRgba;
+        card.innerHTML = `<span class="toast-icon-anim text-xs flex-shrink-0">${icon}</span><span class="leading-snug">${htmlMsg}</span>`;
+        stack.prepend(card);
+        while (stack.children.length > 3) stack.removeChild(stack.lastChild);
+        setTimeout(() => { if (card.parentNode) card.remove(); }, 4600);
+      }
+
+      function updateTurnHUD() {
+        const curr = players[currentTurnIndex];
+        const turnPill = document.getElementById('active-turn-pill');
+        const promptSlot = document.getElementById('roll-prompt-slot');
+        if (!curr) return;
+
+        turnPill.textContent = `Giliran: P${currentTurnIndex + 1} - ${curr.name}`;
+        if (!curr.isBot && curr.rollCharges <= 0 && turnPhase === 'WAITING_FOR_ROLL') {
+          promptSlot.innerHTML = `
+            <div class="bg-rose-600/95 text-white font-black text-[10px] px-3 py-1 rounded-full shadow-lg border border-white/40 animate-bounce">
+              🎲 P${currentTurnIndex + 1} (${curr.name}) KETIK "R" / "ROLL" UNTUK KOCOK DADU!
+            </div>
+          `;
+        } else {
+          promptSlot.innerHTML = '';
+        }
+      }
+
+      function updatePlayerRosterStrip() {
+        const strip = document.getElementById('player-roster-strip');
+        if (!strip) return;
+        strip.innerHTML = players.map((p, idx) => {
+          const t = TEAMS[p.teamId];
+          const activeRing = idx === currentTurnIndex ? 'ring-2 ring-white scale-105' : 'opacity-90';
+          const badge = p.isBot ? 'BOT' : `⚡${p.rollCharges}/6`;
+          const slip = p.slipTurns > 0 ? '🍌' : '';
+          const crown = p.isImmune ? '👑' : '';
+          return `
+            <div class="glass-slim rounded-lg px-1.5 py-0.5 flex items-center gap-1 text-[8.5px] font-extrabold text-white transition ${activeRing}">
+              <span class="px-1 rounded text-[8px] font-black" style="background:${t.hex}">P${idx + 1}</span>
+              <span class="truncate max-w-[58px]">${crown}${p.name}</span>
+              <span class="text-cyan-200 text-[8px]">${badge}${slip}</span>
+            </div>
+          `;
+        }).join('');
+      }
+
+      const tempProjVec = new THREE.Vector3();
+      function projectSingleElement(el, worldPos) {
+        const rect = stage.getBoundingClientRect();
+        tempProjVec.copy(worldPos);
+        tempProjVec.project(camera);
+        if (tempProjVec.z > 1 || tempProjVec.z < -1) {
+          el.style.opacity = '0';
+          return;
+        }
+        const x = (tempProjVec.x * 0.5 + 0.5) * rect.width;
+        const y = (-(tempProjVec.y * 0.5) + 0.5) * rect.height;
+        el.style.opacity = '1';
+        el.style.left = `${x}px`;
+        el.style.top = `${y}px`;
+      }
+
+      function updateProjected2DTags() {
+        players.forEach((p, idx) => {
+          if (!p.tagEl || !p.pawn || !p.pawn.mesh) return;
+          const crown = p.isImmune ? '👑' : '';
+          p.tagEl.textContent = `P${idx + 1} ${crown}${p.name}`;
+          projectSingleElement(p.tagEl, p.pawn.mesh.position.clone().add(new THREE.Vector3(0, 1.75, 0)));
+        });
+
+        boardHazards.forEach(h => {
+          if (!h.labelEl || !h.mesh) return;
+          projectSingleElement(h.labelEl, h.mesh.position.clone().add(new THREE.Vector3(0, 1.15, 0)));
+        });
+      }
+
+      // ========================================================================
+      // [MODULE 12] PARSER KOMENTAR PENONTON & KONTROL TOMBOL
+      // ==========================================================================
+      function handleViewerChat(rawUser, rawMsg) {
+        const user = String(rawUser || '').trim();
+        const msg = String(rawMsg || '').trim();
+        if (!user || !msg || isBotName(user)) return;
+        const lower = msg.toLowerCase();
+
+        if (/^(join|ikut|main|gas|ikutan|masuk)\b/i.test(lower)) {
+          joinViewerToMatch(user);
+          return;
+        }
+
+        if (/^(r|roll|acak|kocok|putar)\b/i.test(lower)) {
+          let p = findViewerPlayerByName(user);
+          if (!p) p = joinViewerToMatch(user);
+          if (p) {
+            p.rollCharges = Math.min(MAX_ROLL_CHARGES, p.rollCharges + 3);
+            p.missedRolls = 0;
+            sfx.playCharge();
+            updatePlayerRosterStrip();
+            updateTurnHUD();
+            broadcastStateToAdmin();
+            pushLog(`🎲 ${user} mengisi charge dadu (${p.rollCharges}/${MAX_ROLL_CHARGES}).`);
+          }
+          return;
+        }
+
+        const pMatch = lower.match(/^(?:\/|!|pisang\s*)?p([1-8])\b/i);
+        if (pMatch) {
+          const slotIdx = parseInt(pMatch[1], 10) - 1;
+          if (slotIdx >= 0 && slotIdx < players.length) {
+            dropBananaPeelOnTarget(user, slotIdx);
+          }
+        }
+      }
+
+      if (syncChannel) {
+        syncChannel.onmessage = (ev) => {
+          const msg = ev.data || {};
+          if (msg.type !== 'ADMIN_CMD') return;
+          const data = msg.data || {};
+          switch (msg.cmd) {
+            case 'REQUEST_SYNC':
+              broadcastStateToAdmin();
+              break;
+            case 'CHAT':
+              handleViewerChat(data.user, data.msg);
+              break;
+            case 'QUICK_ROLL': {
+              const curr = players[currentTurnIndex];
+              if (curr && !curr.isBot) handleViewerChat(curr.name, 'r');
+              else {
+                const firstViewer = players.find(p => !p.isBot);
+                if (firstViewer) handleViewerChat(firstViewer.name, 'r');
+              }
+              break;
+            }
+            case 'QUICK_BANANA': {
+              const targetIdx = players.findIndex((p, idx) => idx !== currentTurnIndex);
+              if (targetIdx !== -1) dropBananaPeelOnTarget(data.user || 'Penonton', targetIdx);
+              break;
+            }
+            case 'SIM_MISS': {
+              const vIdx = players.findIndex(p => !p.isBot);
+              if (vIdx !== -1) {
+                players[vIdx].rollCharges = 0;
+                players[vIdx].missedRolls++;
+                if (players[vIdx].missedRolls >= MAX_MISSED_TURNS) kickInactivePlayer(vIdx);
+                updatePlayerRosterStrip();
+                broadcastStateToAdmin();
+              }
+              break;
+            }
+            case 'GIFT':
+              triggerGiftSkill(data.user, data.skill, data.count || 1);
+              break;
+            case 'FORCE_EVENT':
+              spawnPersistentRandomEvent();
+              break;
+            case 'TOGGLE_CAM':
+              cameraMode = (cameraMode + 1) % 2;
+              break;
+            case 'RESET_MATCH':
+              initMatch();
+              break;
+          }
+        };
+      }
+
+      document.getElementById('btn-open-admin').addEventListener('click', () => {
+        const adminUrl = `${window.location.pathname}?mode=admin`;
+        window.open(adminUrl, 'LudoAdminWindow', 'width=520,height=840');
+      });
+
+      document.getElementById('btn-hd-mode').addEventListener('click', (e) => {
+        hdBoostActive = !hdBoostActive;
+        stage.classList.toggle('hd-crisp-mode', hdBoostActive);
+        e.target.textContent = hdBoostActive ? '📺 HD' : '📺 SD';
+        e.target.className = hdBoostActive
+          ? 'bg-emerald-600 hover:bg-emerald-500 text-white px-1.5 py-0.5 rounded-md text-[8.5px] font-black'
+          : 'bg-white/15 hover:bg-white/25 text-gray-200 px-1.5 py-0.5 rounded-md text-[8.5px] font-black';
+        handleResize();
+      });
+
+      document.getElementById('btn-sound').addEventListener('click', (e) => {
+        sfx.muted = !sfx.muted;
+        e.target.textContent = sfx.muted ? '🔇' : '🔊';
+        if (!sfx.muted) sfx.init();
+      });
+
+      const SKILL_TICKER_ITEMS = [
+        '🔫 1 Koin (Mawar): Tembak 1 pion lawan terdekat ke base',
+        '🔫 3x Mawar: Tembak 3 pion lawan (prioritas paling dekat finis)',
+        '🛸 5 Koin (Kopi): UFO acak posisi semua pion aktif di lintasan',
+        '💣 10 Koin (Donat): Pasang bom waktu acak di pintu base lawan',
+        '⚡ 20 Koin (Topi): Wipe Out pulangkan seluruh pion 1 tim lawan',
+        '☄️ 100 Koin (Galaxy): Kiamat Meteor pulangkan semua lawan ke base',
+        '🏆 1000 Koin (Universe): Langsung +10 Poin Menang & masuk Top 4',
+        '👑 2000 Koin: Kebal Total semua event/lawan + 20x Poin Menang'
+      ];
+      let tickerIdx = 0;
+      function rotateSkillTicker() {
+        const slot = document.getElementById('skill-ticker-slot');
+        if (!slot) return;
+        slot.classList.remove('ticker-line');
+        void slot.offsetWidth;
+        slot.textContent = SKILL_TICKER_ITEMS[tickerIdx % SKILL_TICKER_ITEMS.length];
+        slot.classList.add('ticker-line');
+        tickerIdx++;
+      }
+
+      // ========================================================================
+      // [MODULE 13] GAME LOOP UTAMA & UPDATE ANIMASI 3D
+      // ==========================================================================
+      function updateCamera(dt) {
+        const desiredPos = OVERVIEW_POS.clone();
+        const desiredLook = OVERVIEW_LOOK.clone();
+
+        if (cameraMode === 0) {
+          if (cameraHoldTimer > 0) {
+            cameraHoldTimer -= dt;
+            if (cameraCinematicMode === 'WIDE_SHAKE') {
+              desiredPos.set(0, 23.5, 21.5);
+              desiredLook.copy(cameraHoldTarget);
+            } else {
+              desiredPos.set(cameraHoldTarget.x * 0.55, 13.5, cameraHoldTarget.z * 0.55 + 12.5);
+              desiredLook.copy(cameraHoldTarget);
+            }
+          } else {
+            cameraCinematicMode = 'CLOSE';
+            const activeP = players[currentTurnIndex];
+            if (activeP && activeP.pawn && ['PRE_MOVE_FOCUS', 'MOVING', 'EVENT_ANIMATING'].includes(turnPhase)) {
+              const pPos = activeP.pawn.mesh.position;
+              desiredPos.set(pPos.x * 0.55, 13.8, pPos.z * 0.55 + 12.8);
+              desiredLook.copy(pPos);
+            }
+          }
+        }
+
+        const lerpSpeed = Math.min(1, dt * 3.2);
+        camCurrentPos.lerp(desiredPos, lerpSpeed);
+        camCurrentLook.lerp(desiredLook, lerpSpeed);
+
+        camera.position.copy(camCurrentPos);
+        if (screenShake > 0) {
+          screenShake = Math.max(0, screenShake - dt * 2.2);
+          camera.position.x += (Math.random() - 0.5) * screenShake;
+          camera.position.y += (Math.random() - 0.5) * screenShake;
+        }
+        camera.lookAt(camCurrentLook);
+      }
+
+      function update(dt) {
+        // 1. Animasi Palang Kereta Berkedip
+        boardHazards.forEach(h => {
+          if (h.type === 'RAILWAY' && h.mesh && h.mesh.userData) {
+            const ud = h.mesh.userData;
+            ud.blinkPhase += dt * 8;
+            const blinkOn = Math.sin(ud.blinkPhase) > 0;
+            ud.lightLeft.material.color.setHex(blinkOn ? 0xff1e1e : 0x450a0a);
+            ud.lightRight.material.color.setHex(!blinkOn ? 0xff1e1e : 0x450a0a);
+            const targetRot = ud.gateClosed ? 0 : Math.PI / 2.6;
+            ud.armPivot.rotation.z += (targetRot - ud.armPivot.rotation.z) * Math.min(1, dt * 8);
+          }
+        });
+
+        // 2. Animasi Pion Kepleset Pisang
+        players.forEach(p => {
+          if (p.slipAnimTimer > 0 && p.pawn && p.pawn.mesh) {
+            p.slipAnimTimer -= dt;
+            p.pawn.mesh.rotation.y += dt * 16;
+            p.pawn.mesh.position.y = 0.18 + Math.abs(Math.sin(p.slipAnimTimer * 10)) * 0.85;
+            if (p.slipAnimTimer <= 0) {
+              p.pawn.mesh.rotation.y = 0;
+              p.pawn.mesh.position.y = 0.18;
+            }
+          }
+        });
+
+        // 3. Update Peluru Sniper
+        for (let i = activeBullets.length - 1; i >= 0; i--) {
+          const b = activeBullets[i];
+          if (b.delay > 0) { b.delay -= dt; continue; }
+          b.mesh.visible = true;
+          const target = players.find(p => p.id === b.targetId);
+          if (!target || !target.pawn || target.pawn.steps < 0) {
+            scene.remove(b.mesh);
+            activeBullets.splice(i, 1);
+            continue;
+          }
+          const tPos = target.pawn.mesh.position.clone().add(new THREE.Vector3(0, 0.85, 0));
+          holdCameraAt(tPos, 2.2);
+          const dir = tPos.clone().sub(b.mesh.position);
+          if (dir.length() < 0.65) {
+            sfx.playBullet();
+            triggerScreenShake(0.7);
+            sendPawnBackToBase(target, '🔫 TERTEMBAK SNIPER!');
+            scene.remove(b.mesh);
+            activeBullets.splice(i, 1);
+          } else {
+            dir.normalize();
+            b.mesh.position.addScaledVector(dir, b.speed * dt);
+          }
+        }
+
+        // 4. Update Efek Event & Skill (Kereta, Kotak Misteri, UFO, Petir, Meteor)
+        for (let i = effects.length - 1; i >= 0; i--) {
+          const ef = effects[i];
+          if (ef.type === 'TRAIN_PASS') {
+            ef.progress += dt * 0.42;
+            ef.train.position.lerpVectors(ef.startPos, ef.endPos, Math.min(1, ef.progress));
+            if (!ef.hitDone && ef.progress >= 0.48) {
+              ef.hitDone = true;
+              ef.hitAnimTimer = 0.95;
+              sfx.playZap();
+              triggerScreenShake(1.2);
+            }
+            if (ef.hitAnimTimer > 0 && ef.victim && ef.victim.pawn) {
+              ef.hitAnimTimer -= dt;
+              ef.victim.pawn.mesh.position.addScaledVector(ef.crossDir, 12 * dt);
+              ef.victim.pawn.mesh.position.y += 6 * dt;
+              ef.victim.pawn.mesh.rotation.x += 14 * dt;
+              ef.victim.pawn.mesh.rotation.z += 12 * dt;
+              if (ef.hitAnimTimer <= 0) {
+                ef.victim.pawn.mesh.rotation.set(0, 0, 0);
+                sendPawnBackToBase(ef.victim, '🚂 KETABRAK KERETA!');
+              }
+            }
+            if (ef.progress >= 1.15) {
+              scene.remove(ef.train);
+              if (ef.crossingMesh) scene.remove(ef.crossingMesh);
+              effects.splice(i, 1);
+              if (ef.onComplete) ef.onComplete();
+            }
+          } else if (ef.type === 'MYSTERY_BOX_OPEN') {
+            ef.progress += dt;
+            if (ef.mesh && ef.mesh.userData && ef.mesh.userData.lidPivot) {
+              ef.mesh.userData.lidPivot.rotation.x = -Math.min(Math.PI * 0.72, ef.progress * 3.5);
+            }
+            if (!ef.revealed && ef.progress >= 1.1) {
+              ef.revealed = true;
+              const pCode = `P${players.findIndex(pl => pl.id === ef.player.id) + 1}`;
+              if (ef.outcome === 'LUCKY_SHOT') {
+                const enemies = sortEnemiesByClosestToWin(getActiveEnemyPawns(ef.player));
+                if (enemies.length > 0) {
+                  firePiercingBulletAtTarget(ef.player.name, ef.player, enemies[0], 0);
+                  spawnFloatingPopup3D(ef.pos, '🍀 HOKI 5%! TEMBAK MUSUH!', true);
+                  showFlashBanner(`🍀 ${pCode} - ${ef.player.name} DAPAT HOKI 5% NEMBAK MUSUH!`, 'from-emerald-600 via-teal-500 to-emerald-600');
+                } else {
+                  spawnFloatingPopup3D(ef.pos, '📦 KOTAK KOSONG!', true);
+                }
+              } else if (ef.outcome === 'TRAIN') {
+                scene.remove(ef.mesh);
+                effects.splice(i, 1);
+                triggerRailwayCrashSequence(ef.player, ef.pos, null);
+                continue;
+              } else if (ef.outcome === 'BLACKHOLE') {
+                sfx.playZap();
+                sendPawnBackToBase(ef.player, '🕳️ ISI KOTAK: BLACKHOLE!');
+                showFlashBanner(`📦💥 ${pCode} - ${ef.player.name} DAPAT ZONK BLACKHOLE!`, 'from-purple-800 via-fuchsia-700 to-purple-800');
+              } else if (ef.outcome === 'AMBLAS') {
+                sfx.playZap();
+                sendPawnBackToBase(ef.player, '🚧 ISI KOTAK: JATUH LUBANG!');
+                showFlashBanner(`📦💥 ${pCode} - ${ef.player.name} DAPAT ZONK JATUH LUBANG!`, 'from-orange-700 via-amber-600 to-orange-700');
+              } else {
+                ef.player.slipTurns = 1;
+                ef.player.slipAnimTimer = 1.2;
+                sfx.playSlip();
+                spawnFloatingPopup3D(ef.pos, '🍌 ISI KOTAK: KEPLESET!', false);
+                showFlashBanner(`📦🍌 ${pCode} - ${ef.player.name} DAPAT ZONK KEPLESET PISANG!`, 'from-amber-600 via-yellow-500 to-amber-600');
+              }
+            }
+            if (ef.progress >= 2.6) {
+              if (ef.mesh) scene.remove(ef.mesh);
+              effects.splice(i, 1);
+              clearTurnWatchdog();
+              if (turnPhase !== 'MATCH_OVER') {
+                updateTileClusters();
+                processPendingSkillQueue();
+                turnPhase = 'NEXT_TURN_DELAY';
+                phaseTimer = 1.05;
+              }
+            }
+          } else if (ef.type === 'UFO_ABDUCT') {
+            ef.progress += dt;
+            ef.mesh.rotation.y += dt * 6;
+            const lift = Math.sin(Math.min(1, ef.progress / 2.2) * Math.PI) * 3.4;
+            ef.pawns.forEach(p => {
+              if (p.pawn && p.pawn.mesh) p.pawn.mesh.position.y = 0.18 + lift;
+            });
+            if (ef.progress >= 1.1 && !ef.swapped) {
+              ef.swapped = true;
+              updateTileClusters();
+            }
+            if (ef.progress >= 2.4) {
+              ef.pawns.forEach(p => {
+                if (p.pawn && p.pawn.mesh) p.pawn.mesh.position.y = 0.18;
+              });
+              updateTileClusters();
+              scene.remove(ef.mesh);
+              effects.splice(i, 1);
+            }
+          } else if (ef.type === 'METEOR_STRIKE') {
+            ef.mesh.position.y -= ef.speed * dt;
+            ef.mesh.position.x -= ef.speed * 0.25 * dt;
+            ef.mesh.position.z -= ef.speed * 0.25 * dt;
+            if (ef.mesh.position.y <= 0.2) {
+              scene.remove(ef.mesh);
+              effects.splice(i, 1);
+            }
+          } else if (ef.type === 'LIGHTNING_BOLT' || ef.type === 'VORTEX_SWIRL') {
+            ef.life -= dt;
+            ef.mesh.rotation.y += dt * 10;
+            if (ef.life <= 0) {
+              scene.remove(ef.mesh);
+              effects.splice(i, 1);
+            }
+          }
+        }
+
+        // 5. Mesin Status Giliran (State Machine)
+        if (turnPhase === 'MATCH_OVER') {
+          phaseTimer -= dt;
+          document.getElementById('restart-countdown').textContent = Math.max(1, Math.ceil(phaseTimer));
+          if (phaseTimer <= 0) initMatch();
+          updateCamera(dt);
+          updateProjected2DTags();
+          return;
+        }
+
+        const curr = players[currentTurnIndex];
+        if (!curr) return;
+
+        if (turnPhase === 'WAITING_FOR_ROLL') {
+          phaseTimer -= dt;
+          if (phaseTimer <= 0) {
+            if (curr.isBot) {
+              startDiceRoll(curr);
+            } else if (curr.rollCharges > 0) {
+              curr.rollCharges--;
+              curr.missedRolls = 0;
+              updatePlayerRosterStrip();
+              broadcastStateToAdmin();
+              startDiceRoll(curr);
+            } else {
+              curr.missedRolls++;
+              const pCode = `P${currentTurnIndex + 1}`;
+              if (curr.missedRolls >= MAX_MISSED_TURNS) {
+                kickInactivePlayer(currentTurnIndex);
+                turnPhase = 'NEXT_TURN_DELAY';
+                phaseTimer = 0.9;
+              } else {
+                showFlashBanner(`⏳ ${pCode} - ${curr.name} LEWAT GILIRAN (${curr.missedRolls}/${MAX_MISSED_TURNS}) — KETIK "R"!`, 'from-slate-700 via-amber-700 to-slate-700');
+                updatePlayerRosterStrip();
+                broadcastStateToAdmin();
+                turnPhase = 'NEXT_TURN_DELAY';
+                phaseTimer = 1.0;
+              }
+            }
+          }
+        } else if (turnPhase === 'ROLLING') {
+          phaseTimer -= dt;
+          diceMesh.rotation.x += dt * 14;
+          diceMesh.rotation.y += dt * 18;
+          if (phaseTimer <= 0) {
+            const rot = DICE_FACE_ROTATIONS[diceValue] || { x: 0, z: 0 };
+            diceMesh.rotation.set(rot.x, 0, rot.z);
+            if (diceValue === 6) sfx.playSix();
+
+            if (curr.pawn.steps < 0) {
+              if (diceValue === 6) {
+                moveStepsLeft = 1;
+                hopProgress = 0;
+                hopStartPos.copy(curr.pawn.mesh.position);
+                hopEndPos.copy(getStepWorldPosition(curr.teamId, 0));
+                turnPhase = 'PRE_MOVE_FOCUS';
+                phaseTimer = 0.85;
+              } else {
+                turnPhase = 'NEXT_TURN_DELAY';
+                phaseTimer = 1.05;
+              }
+            } else {
+              const rem = 57 - curr.pawn.steps;
+              if (diceValue <= rem) {
+                moveStepsLeft = diceValue;
+                hopProgress = 0;
+                hopStartPos.copy(curr.pawn.mesh.position);
+                hopEndPos.copy(getStepWorldPosition(curr.teamId, curr.pawn.steps + 1));
+                turnPhase = 'PRE_MOVE_FOCUS';
+                phaseTimer = 0.85;
+              } else {
+                turnPhase = 'NEXT_TURN_DELAY';
+                phaseTimer = 1.05;
+              }
+            }
+          }
+        } else if (turnPhase === 'PRE_MOVE_FOCUS') {
+          phaseTimer -= dt;
+          if (phaseTimer <= 0) turnPhase = 'MOVING';
+        } else if (turnPhase === 'MOVING') {
+          hopProgress += dt * 3.1;
+          if (hopProgress < 1) {
+            curr.pawn.mesh.position.lerpVectors(hopStartPos, hopEndPos, hopProgress);
+            curr.pawn.mesh.position.y = 0.18 + Math.sin(hopProgress * Math.PI) * 0.95;
+          } else {
+            curr.pawn.mesh.position.copy(hopEndPos);
+            curr.pawn.mesh.position.y = 0.18;
+            sfx.playHop();
+
+            if (curr.pawn.steps < 0) curr.pawn.steps = 0;
+            else curr.pawn.steps += 1;
+
+            moveStepsLeft--;
+            if (moveStepsLeft > 0 && curr.pawn.steps < 57) {
+              hopProgress = 0;
+              hopStartPos.copy(curr.pawn.mesh.position);
+              hopEndPos.copy(getStepWorldPosition(curr.teamId, curr.pawn.steps + 1));
+            } else {
+              onPawnFinishMoving(curr);
+            }
+          }
+        } else if (turnPhase === 'NEXT_TURN_DELAY') {
+          phaseTimer -= dt;
+          if (phaseTimer <= 0) advanceToNextTurn();
+        }
+
+        updateCamera(dt);
+        updateProjected2DTags();
+      }
+
+      let lastFrameTime = performance.now();
+      function animate(now) {
+        const dt = Math.min(0.05, (now - lastFrameTime) / 1000);
+        lastFrameTime = now;
+        update(dt);
+        renderer.render(scene, camera);
+        requestAnimationFrame(animate);
+      }
+
+      window.onload = function () {
+        initMatch();
+        rotateSkillTicker();
+        setInterval(rotateSkillTicker, 3300);
+        requestAnimationFrame(animate);
+      };
+    }
+  </script>
+</body>
+</html>
