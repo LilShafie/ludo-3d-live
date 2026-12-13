@@ -12,7 +12,6 @@
        [CSS SECTION] STYLING, ANIMASI HUD, POPUP 3D, DAN TICKER
        ======================================================================== -->
   <style>
-    /* 1. Reset & Layout Dasar */
     * { box-sizing: border-box; user-select: none; }
     body {
       margin: 0;
@@ -27,7 +26,6 @@
     }
     .font-game { font-family: 'Fredoka', sans-serif; }
 
-    /* 2. Panggung Vertikal 9:16 untuk TikTok LIVE */
     #stream-stage {
       position: relative;
       width: 100vw;
@@ -40,7 +38,6 @@
       border-radius: 18px;
       box-shadow: 0 0 60px rgba(0, 0, 0, 0.92), 0 0 0 1px rgba(255, 255, 255, 0.16);
     }
-    /* Mode HD Full Resolution (Tajam untuk Window Capture & Browser Source 1080x1920) */
     #stream-stage.hd-crisp-mode {
       max-width: min(100vw, 56.25vh);
       max-height: 100vh;
@@ -61,7 +58,6 @@
     #three-container canvas { display: block; width: 100% !important; height: 100% !important; }
     #overlay-2d { position: absolute; inset: 0; pointer-events: none; z-index: 5; overflow: hidden; }
 
-    /* 3. Label 2D Proyeksi 3D (Nametag Pion, Label Event, Floating Score) */
     .pawn-tag {
       position: absolute;
       transform: translate(-50%, -100%);
@@ -102,7 +98,6 @@
       100% { opacity: 0; transform: translate(-50%, -220%) scale(0.95); }
     }
 
-    /* 4. Glassmorphism & Animasi Notifikasi HUD */
     .glass-slim {
       background: rgba(11, 16, 26, 0.78);
       backdrop-filter: blur(8px);
@@ -178,44 +173,30 @@
 <body>
 
   <!-- ========================================================================
-       [HTML SECTION 1] LAYAR PENONTON (VIEWER STAGE - UNTUK TIKTOK LIVE STUDIO)
+       [HTML SECTION 1] LAYAR PENONTON BERSIH (TANPA TOMBOL ADMIN)
        ======================================================================== -->
   <div id="stream-stage">
-    <!-- Canvas 3D Three.js & Layer Nametag 2D -->
     <div id="three-container"></div>
     <div id="overlay-2d"></div>
 
-    <!-- HUD ATAS PENONTON: Status Giliran, Roster P1-P8, Top 4 Juara, & Activity Feed -->
     <div class="absolute top-0 left-0 right-0 p-2 z-10 pointer-events-none flex flex-col gap-1.5">
-      <!-- Bar Status Utama -->
       <div class="glass-slim rounded-xl px-2.5 py-1.5 flex items-center justify-between shadow-lg">
         <div class="flex items-center gap-1.5 min-w-0">
           <span id="live-dot" class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse flex-shrink-0"></span>
           <span id="active-turn-pill" class="text-[10px] font-extrabold text-white truncate">Giliran: P1 - Bot Merah</span>
         </div>
 
-        <div class="flex items-center gap-1 pointer-events-auto flex-shrink-0">
+        <div id="viewer-top-controls" class="flex items-center gap-1 pointer-events-auto flex-shrink-0">
           <span id="scene-badge" class="hidden sm:inline-block bg-white/10 text-cyan-200 px-1.5 py-0.5 rounded-md text-[8.5px] font-bold">🏖️ Pantai</span>
           <span id="event-countdown-pill" title="Giliran menuju Event Random" class="bg-purple-600/85 text-white px-1.5 py-0.5 rounded-md text-[8.5px] font-extrabold">⚡10</span>
           <span id="hazard-count-pill" title="Event Aktif (Maks 5)" class="bg-amber-600/85 text-white px-1.5 py-0.5 rounded-md text-[8.5px] font-extrabold">⚠️0/5</span>
-          <button id="btn-hd-mode" title="Mode Tajam 1080p HD (Anti-Blur Window Capture)" class="bg-emerald-600 hover:bg-emerald-500 text-white px-1.5 py-0.5 rounded-md text-[8.5px] font-black">📺 HD</button>
-          <button id="btn-sound" title="Suara Game" class="bg-white/15 hover:bg-white/25 text-white px-1.5 py-0.5 rounded-md text-[9px] font-extrabold">🔊</button>
-          <button id="btn-open-admin" title="Buka Layar Admin Terpisah (Tidak Tampil di Penonton)" class="bg-indigo-600 hover:bg-indigo-500 text-white px-2 py-0.5 rounded-md text-[9px] font-extrabold shadow">
-            🖥️ Admin
-          </button>
         </div>
       </div>
 
-      <!-- Daftar Pemain Aktif P1 - P8 -->
       <div id="player-roster-strip" class="flex flex-wrap items-center justify-center gap-1 px-0.5"></div>
-
-      <!-- Peringatan Ketik "R" / "Roll" -->
       <div id="roll-prompt-slot" class="flex justify-center"></div>
-
-      <!-- Banner Notifikasi Event & Aksi -->
       <div id="flash-banner-slot" class="flex flex-col items-center"></div>
 
-      <!-- Pojok Kiri Atas: Top 4 Leaderboard Pemenang & Feed Aktivitas Real-time -->
       <div class="flex flex-col items-start gap-1.5 px-0.5 mt-0.5 pointer-events-none">
         <div id="top-winners-box" class="glass-slim rounded-xl px-2.5 py-1.5 border border-amber-400/40 shadow-lg w-[176px]">
           <div class="flex items-center justify-between text-[8.5px] font-black text-amber-300 uppercase tracking-wider border-b border-white/10 pb-0.5 mb-1">
@@ -231,10 +212,8 @@
       </div>
     </div>
 
-    <!-- SPOTLIGHT TENGAH LAYAR (Untuk Join, Gift, & Kejadian Besar) -->
     <div id="center-spotlight-slot" class="absolute inset-x-3 top-[38%] -translate-y-1/2 z-20 pointer-events-none flex flex-col items-center justify-center"></div>
 
-    <!-- HUD BAWAH PENONTON: Panduan Join/Pisang & Ticker Skill 1 Baris -->
     <div id="viewer-bottom-hud" class="absolute left-2.5 bottom-2.5 right-2.5 pointer-events-none z-10">
       <div class="glass-slim rounded-2xl px-3 py-1.5 shadow-xl border-white/15 flex flex-col gap-1">
         <div class="flex items-center justify-between gap-1 text-[9.5px] font-extrabold text-white">
@@ -248,7 +227,6 @@
       </div>
     </div>
 
-    <!-- OVERLAY PODIUM PEMENANG RONDE -->
     <div id="winner-overlay" class="hidden absolute inset-0 bg-black/75 backdrop-blur-sm z-30 flex flex-col items-center justify-center p-6 text-center">
       <div class="glass-slim rounded-3xl p-6 w-full max-w-xs border-2 border-amber-400 shadow-2xl">
         <div class="text-4xl mb-2">🏆👑🎲</div>
@@ -266,19 +244,30 @@
        [HTML SECTION 2] LAYAR ADMIN & MODERATOR TERPISAH (?mode=admin)
        ======================================================================== -->
   <div id="admin-dashboard" class="hidden w-full max-w-lg h-screen bg-[#090d16] text-white flex flex-col p-3 gap-2.5 overflow-y-auto border-x border-white/10">
-    <!-- Header Panel Admin -->
     <div class="glass-slim rounded-2xl p-3 flex items-center justify-between border-amber-400/30">
       <div>
         <div class="flex items-center gap-2">
           <span class="text-xs font-black text-amber-400">🛠️ LAYAR ADMIN & MODERATOR</span>
-          <span id="admin-sync-badge" class="text-[9px] px-2 py-0.5 rounded-full bg-amber-600/30 border border-amber-400/50 text-amber-200 font-bold">Menunggu Layar Penonton...</span>
+          <span id="admin-sync-badge" class="text-[9px] px-2 py-0.5 rounded-full bg-amber-600/30 border border-amber-400/50 text-amber-200 font-bold">Menghubungkan Bridge...</span>
         </div>
-        <p class="text-[10px] text-gray-400 mt-0.5">Terpisah dari layar TikTok LIVE — seluruh tombol kontrol aman dari tangkapan layar penonton.</p>
+        <p class="text-[10px] text-gray-400 mt-0.5">Mengontrol Layar Penonton di TikTok LIVE Studio lewat Room Bridge otomatis.</p>
       </div>
       <button id="admin-btn-ping" class="bg-indigo-600 hover:bg-indigo-500 text-white text-[10px] font-extrabold px-2.5 py-1.5 rounded-xl">🔄 Sync</button>
     </div>
 
-    <!-- Papan Poin Kemenangan Tim (Khusus Admin) -->
+    <!-- Room Bridge Code (Sinkron Lintas Chrome <-> TikTok Live Studio) -->
+    <div class="glass-slim rounded-2xl p-2.5 border-cyan-400/30">
+      <div class="flex items-center justify-between mb-1">
+        <span class="text-[10px] font-extrabold text-cyan-300">🌐 Room Bridge Sinkronisasi Lintas Browser</span>
+        <span id="admin-bridge-status" class="text-[9px] px-2 py-0.5 rounded bg-slate-800 text-cyan-200 font-bold">Connecting...</span>
+      </div>
+      <div class="flex gap-1.5 items-center">
+        <input id="admin-room-code" type="text" value="ludo-live-room" placeholder="Kode Room Unik" class="w-36 bg-black/60 border border-white/15 rounded-lg px-2 py-1 text-[11px] font-bold text-white focus:outline-none focus:border-cyan-400" />
+        <button id="admin-btn-room" class="bg-cyan-700 hover:bg-cyan-600 text-white font-extrabold text-[10px] px-2.5 py-1 rounded-lg">Pakai Room</button>
+        <span id="admin-viewer-url-hint" class="text-[9px] text-gray-400 truncate flex-1">Pasang ?room=... di URL TikTok Studio</span>
+      </div>
+    </div>
+
     <div class="glass-slim rounded-2xl p-2.5">
       <div class="text-[10px] font-extrabold text-gray-300 uppercase mb-1.5 flex justify-between">
         <span>🏆 Poin Kemenangan Tim</span>
@@ -287,7 +276,6 @@
       <div id="admin-team-scores" class="grid grid-cols-4 gap-1.5"></div>
     </div>
 
-    <!-- Monitor Daftar Pemain P1 - P8 -->
     <div class="glass-slim rounded-2xl p-2.5">
       <div class="text-[10px] font-extrabold text-gray-300 uppercase mb-1.5 flex justify-between">
         <span>👥 Daftar Pemain Aktif (P1 - P8)</span>
@@ -296,10 +284,9 @@
       <div id="admin-player-list" class="grid grid-cols-2 gap-1.5 text-[10px]"></div>
     </div>
 
-    <!-- Koneksi WebSocket IndoFinity / TikFinity -->
     <div class="glass-slim rounded-2xl p-2.5">
       <div class="flex items-center justify-between mb-1.5">
-        <span class="text-[10px] font-extrabold text-indigo-300">🔌 Koneksi TikTok LIVE (IndoFinity / TikFinity)</span>
+        <span class="text-[10px] font-extrabold text-indigo-300">🔌 Koneksi WebSocket IndoFinity / TikFinity</span>
         <span id="admin-ws-badge" class="text-[9px] px-2 py-0.5 rounded bg-gray-700 text-gray-300 font-bold">Offline</span>
       </div>
       <div class="flex gap-1.5">
@@ -313,7 +300,6 @@
       <div id="admin-ws-status" class="text-[9.5px] text-gray-400 mt-1">Status: Siap disambungkan ke IndoFinity (:62024) / TikFinity (:21213).</div>
     </div>
 
-    <!-- Simulator Chat & Perintah -->
     <div class="glass-slim rounded-2xl p-2.5">
       <div class="text-[10px] font-extrabold text-emerald-300 uppercase mb-1.5">💬 Simulator Komentar Penonton</div>
       <form id="admin-chat-form" class="flex gap-1.5 mb-2">
@@ -329,7 +315,6 @@
       </div>
     </div>
 
-    <!-- Simulator Tombol Gift (1 - 2000 Koin) -->
     <div class="glass-slim rounded-2xl p-2.5">
       <div class="text-[10px] font-extrabold text-amber-300 uppercase mb-1.5">🎁 Tes Skill Gift Penonton (1 - 2000 Koin)</div>
       <div class="grid grid-cols-4 gap-1.5 text-[9.5px] font-extrabold">
@@ -343,16 +328,14 @@
         <button onclick="sendAdminCmd('GIFT', { user: getAdminUser(), skill: 'PLUS_10_PTS', count: 1 })" class="bg-amber-500 hover:bg-amber-400 text-black py-1.5 px-1 rounded-lg">🏆 1000🪙 +10</button>
         <button onclick="sendAdminCmd('GIFT', { user: getAdminUser(), skill: 'GOD_SHIELD_20X', count: 1 })" class="bg-yellow-400 hover:bg-yellow-300 text-black py-1.5 px-1 rounded-lg font-black">👑 2000🪙 Kebal</button>
       </div>
+    <div class="glass-slim rounded-2xl p-2.5 grid grid-cols-5 gap-1.5 text-[9.5px] font-extrabold">
+      <button onclick="sendAdminCmd('FORCE_EVENT')" class="bg-purple-700 hover:bg-purple-600 py-2 px-1 rounded-xl">⚡ Event</button>
+      <button onclick="sendAdminCmd('TOGGLE_CAM')" class="bg-white/15 hover:bg-white/25 py-2 px-1 rounded-xl">🎥 Kamera</button>
+      <button id="admin-btn-hd" onclick="toggleAdminHdMode()" class="bg-emerald-700 hover:bg-emerald-600 py-2 px-1 rounded-xl">📺 HD: ON</button>
+      <button id="admin-btn-sound" onclick="toggleAdminSoundMode()" class="bg-sky-700 hover:bg-sky-600 py-2 px-1 rounded-xl">🔊 Suara: ON</button>
+      <button onclick="sendAdminCmd('RESET_MATCH')" class="bg-red-700 hover:bg-red-600 py-2 px-1 rounded-xl">🔄 Reset</button>
     </div>
 
-    <!-- Kontrol Arena & Kamera -->
-    <div class="glass-slim rounded-2xl p-2.5 flex items-center justify-between gap-1.5 text-[9.5px] font-extrabold">
-      <button onclick="sendAdminCmd('FORCE_EVENT')" class="flex-1 bg-purple-700 hover:bg-purple-600 py-2 px-2 rounded-xl">⚡ Munculkan Event</button>
-      <button onclick="sendAdminCmd('TOGGLE_CAM')" class="flex-1 bg-white/15 hover:bg-white/25 py-2 px-2 rounded-xl">🎥 Ganti Kamera</button>
-      <button onclick="sendAdminCmd('RESET_MATCH')" class="flex-1 bg-red-700 hover:bg-red-600 py-2 px-2 rounded-xl">🔄 Reset Ronde</button>
-    </div>
-
-    <!-- Log Aktivitas Real-time -->
     <div class="glass-slim rounded-2xl p-2.5 flex-1 flex flex-col min-h-[120px]">
       <div class="text-[10px] font-extrabold text-gray-300 uppercase mb-1">📜 Log Aktivitas & Anti-Spam Cooldown</div>
       <div id="admin-log-list" class="flex-1 overflow-y-auto space-y-1 text-[10px] font-semibold text-cyan-200 pr-1"></div>
@@ -364,11 +347,154 @@
        ======================================================================== -->
   <script>
     // ==========================================================================
-    // [MODULE 1] KONFIGURASI MODE LAYAR & SINKRONISASI DUAL-WINDOW
+    // [MODULE 1] KONFIGURASI MODE LAYAR & SINKRONISASI LINTAS APLIKASI (BRIDGE)
     // ==========================================================================
     const urlParams = new URLSearchParams(window.location.search);
     const IS_ADMIN_WINDOW = urlParams.get('mode') === 'admin';
-    const syncChannel = ('BroadcastChannel' in window) ? new BroadcastChannel('ludo_3d_tiktok_sync') : null;
+    const AUTO_WS_URL = urlParams.get('ws') || '';
+    const AUTO_RELAY_URL = urlParams.get('relay') || '';
+
+    let activeRoomCode = (urlParams.get('room') || localStorage.getItem('ludo_3d_room_code') || 'ludo-live-room').trim() || 'ludo-live-room';
+    localStorage.setItem('ludo_3d_room_code', activeRoomCode);
+
+    let syncChannel = ('BroadcastChannel' in window) ? new BroadcastChannel(`ludo_3d_sync_${activeRoomCode}`) : null;
+    const LS_CMD_KEY = `ludo_3d_cmd_${activeRoomCode}`;
+    const LS_STATE_KEY = `ludo_3d_state_${activeRoomCode}`;
+
+    let customRelaySocket = null;
+    let publicBridgeSocket = null;
+    let publicBridgeConnected = false;
+    let bridgeIncomingHandler = null;
+    let lastProcessedLsCmdId = '';
+    let lastRenderedLsStateId = '';
+    const seenPacketIds = new Set();
+
+    function markSeenPacket(pkt) {
+      if (!pkt || !pkt._pktId) return false;
+      if (seenPacketIds.has(pkt._pktId)) return true;
+      seenPacketIds.add(pkt._pktId);
+      if (seenPacketIds.size > 400) {
+        const firstKey = seenPacketIds.values().next().value;
+        seenPacketIds.delete(firstKey);
+      }
+      return false;
+    }
+
+    function updateBridgeStatusBadge(text, isOk) {
+      const el = document.getElementById('admin-bridge-status');
+      if (!el) return;
+      el.textContent = text;
+      el.className = isOk
+        ? 'text-[9px] px-2 py-0.5 rounded bg-emerald-700/80 text-emerald-100 font-bold'
+        : 'text-[9px] px-2 py-0.5 rounded bg-slate-800 text-cyan-200 font-bold';
+    }
+
+    function connectPublicRoomBridge(roomCode, onPacket) {
+      bridgeIncomingHandler = onPacket;
+      if (publicBridgeSocket) {
+        try { publicBridgeSocket.close(); } catch (e) {}
+        publicBridgeSocket = null;
+      }
+      publicBridgeConnected = false;
+      updateBridgeStatusBadge('Menghubungkan Room...', false);
+
+      // Uses free public WebSocket echo/pubsub room relay so Chrome Admin <-> TikTok Studio sync across apps
+      const endpoint = `wss://ws.ifelse.io/`;
+      try {
+        const ws = new WebSocket(endpoint);
+        publicBridgeSocket = ws;
+        ws.onopen = () => {
+          publicBridgeConnected = true;
+          updateBridgeStatusBadge(`🟢 Room: ${roomCode}`, true);
+        };
+        ws.onmessage = (ev) => {
+          try {
+            const raw = typeof ev.data === 'string' ? ev.data : '';
+            if (!raw.startsWith('{')) return;
+            const env = JSON.parse(raw);
+            if (!env || env._room !== roomCode || !env.packet) return;
+            if (markSeenPacket(env.packet)) return;
+            if (bridgeIncomingHandler) bridgeIncomingHandler(env.packet);
+          } catch (e) {}
+        };
+        ws.onclose = () => {
+          publicBridgeConnected = false;
+          updateBridgeStatusBadge('Reconnecting...', false);
+          if (publicBridgeSocket === ws) {
+            setTimeout(() => connectPublicRoomBridge(activeRoomCode, bridgeIncomingHandler), 3500);
+          }
+        };
+        ws.onerror = () => {
+          publicBridgeConnected = false;
+        };
+      } catch (e) {}
+    }
+
+    function connectCustomRelay(relayUrl, onPacket) {
+      if (!relayUrl) return;
+      try {
+        if (customRelaySocket) customRelaySocket.close();
+        customRelaySocket = new WebSocket(relayUrl);
+        customRelaySocket.onmessage = (ev) => {
+          try {
+            const parsed = JSON.parse(ev.data);
+            if (markSeenPacket(parsed)) return;
+            if (onPacket) onPacket(parsed);
+          } catch (e) {}
+        };
+        customRelaySocket.onclose = () => {
+          setTimeout(() => connectCustomRelay(relayUrl, onPacket), 3500);
+        };
+      } catch (e) {}
+    }
+
+    function emitSyncPacket(packet) {
+      const enriched = {
+        ...packet,
+        _pktId: `${Date.now()}_${Math.random().toString(36).slice(2, 8)}`
+      };
+      markSeenPacket(enriched);
+
+      if (syncChannel) {
+        try { syncChannel.postMessage(enriched); } catch (e) {}
+      }
+      try {
+        if (enriched.type === 'ADMIN_CMD') {
+          localStorage.setItem(LS_CMD_KEY, JSON.stringify({ ...enriched, _seq: enriched._pktId }));
+        } else if (enriched.type === 'STATE_SYNC' || enriched.type === 'LOG_EVENT') {
+          localStorage.setItem(LS_STATE_KEY, JSON.stringify({ ...enriched, _seq: enriched._pktId }));
+        }
+      } catch (e) {}
+
+      if (publicBridgeSocket && publicBridgeSocket.readyState === WebSocket.OPEN) {
+        try {
+          publicBridgeSocket.send(JSON.stringify({ _room: activeRoomCode, packet: enriched }));
+        } catch (e) {}
+      }
+      if (customRelaySocket && customRelaySocket.readyState === WebSocket.OPEN) {
+        try {
+          customRelaySocket.send(JSON.stringify(enriched));
+        } catch (e) {}
+      }
+    }
+
+    function parseGiftTierFromPayload(data) {
+      const gName = String(data.giftName || '').toUpperCase();
+      const diamonds = Number(data.diamondCount || 1);
+      const repeat = Number(data.repeatCount || 1);
+      const totalCoins = diamonds * repeat;
+
+      let skill = 'SNIPE_NEAR';
+      let count = Math.max(1, repeat);
+      if (totalCoins >= 2000 || gName.includes('TIKTOK UNIVERSE') || gName.includes('PEGASUS')) { skill = 'GOD_SHIELD_20X'; count = 1; }
+      else if (totalCoins >= 1000 || gName.includes('UNIVERSE') || gName.includes('LION') || gName.includes('SINGA')) { skill = 'PLUS_10_PTS'; count = 1; }
+      else if (totalCoins >= 100 || gName.includes('GALAXY') || gName.includes('WHALE') || gName.includes('PAUS')) { skill = 'KIAMAT'; count = 1; }
+      else if (totalCoins >= 20 || gName.includes('CAP') || gName.includes('TOPI') || gName.includes('HAND HEART')) { skill = 'WIPE_TEAM'; count = 1; }
+      else if (totalCoins >= 10 || gName.includes('DOUGHNUT') || gName.includes('DONAT') || gName.includes('PERFUME')) { skill = 'BOMB_BASE'; count = 1; }
+      else if (totalCoins >= 5 || gName.includes('COFFEE') || gName.includes('KOPI') || gName.includes('FINGER HEART')) { skill = 'UFO_SCRAMBLE'; count = 1; }
+
+      return { skill, count };
+    }
 
     // ==========================================================================
     // [MODULE 2] SISTEM EFEK SUARA (WEB AUDIO API)
@@ -407,7 +533,6 @@
       playBullet() { this.tone(1250, 'sawtooth', 0.18, 0.14, 210); this.tone(140, 'square', 0.25, 0.16, 45, 0.14); }
       playZap() { this.tone(920, 'sawtooth', 0.22, 0.16, 110); this.tone(100, 'square', 0.35, 0.18, 40, 0.12); }
       playTrainHorn() { this.tone(311, 'sawtooth', 0.42, 0.15); this.tone(370, 'sawtooth', 0.42, 0.13); }
-      playSpring() { this.tone(240, 'sine', 0.35, 0.16, 980); }
       playTreasure() { this.tone(659, 'triangle', 0.12, 0.14); this.tone(987, 'triangle', 0.22, 0.15, null, 0.1); }
       playUfo() { this.tone(380, 'sine', 0.55, 0.14, 1180); this.tone(1180, 'sine', 0.45, 0.14, 340, 0.35); }
       playSlip() {
@@ -434,7 +559,34 @@
     }
 
     function sendAdminCmd(cmd, data = {}) {
-      if (syncChannel) syncChannel.postMessage({ type: 'ADMIN_CMD', cmd, data });
+      emitSyncPacket({ type: 'ADMIN_CMD', cmd, data });
+    }
+
+    let adminHdState = true;
+    let adminSoundState = true;
+
+    function toggleAdminHdMode() {
+      adminHdState = !adminHdState;
+      const btn = document.getElementById('admin-btn-hd');
+      if (btn) {
+        btn.textContent = adminHdState ? '📺 HD: ON' : '📺 HD: OFF';
+        btn.className = adminHdState
+          ? 'bg-emerald-700 hover:bg-emerald-600 py-2 px-1 rounded-xl'
+          : 'bg-white/15 hover:bg-white/25 py-2 px-1 rounded-xl text-gray-300';
+      }
+      sendAdminCmd('SET_HD', { enabled: adminHdState });
+    }
+
+    function toggleAdminSoundMode() {
+      adminSoundState = !adminSoundState;
+      const btn = document.getElementById('admin-btn-sound');
+      if (btn) {
+        btn.textContent = adminSoundState ? '🔊 Suara: ON' : '🔇 Suara: OFF';
+        btn.className = adminSoundState
+          ? 'bg-sky-700 hover:bg-sky-600 py-2 px-1 rounded-xl'
+          : 'bg-white/15 hover:bg-white/25 py-2 px-1 rounded-xl text-gray-300';
+      }
+      sendAdminCmd('SET_SOUND', { enabled: adminSoundState });
     }
 
     function appendAdminLog(text) {
@@ -452,6 +604,9 @@
       document.getElementById('stream-stage').classList.add('hidden');
       document.getElementById('admin-dashboard').classList.remove('hidden');
       document.title = 'ADMIN PANEL - Ludo 3D TikTok LIVE';
+
+      const roomInput = document.getElementById('admin-room-code');
+      if (roomInput) roomInput.value = activeRoomCode;
 
       const TEAMS_META = [
         { name: 'Merah', hex: '#ef4444' },
@@ -495,14 +650,64 @@
         }).join('');
       }
 
-      if (syncChannel) {
-        syncChannel.onmessage = (ev) => {
-          const msg = ev.data || {};
-          if (msg.type === 'STATE_SYNC') renderAdminState(msg.state);
-          else if (msg.type === 'LOG_EVENT') appendAdminLog(msg.text);
-        };
-        sendAdminCmd('REQUEST_SYNC');
+      const handleAdminIncomingPacket = (msg) => {
+        if (!msg) return;
+        if (msg.type === 'STATE_SYNC') renderAdminState(msg.state);
+        else if (msg.type === 'LOG_EVENT') appendAdminLog(msg.text);
+      };
+
+      function bindAdminListenersForRoom() {
+        if (syncChannel) {
+          try { syncChannel.close(); } catch (e) {}
+        }
+        syncChannel = ('BroadcastChannel' in window) ? new BroadcastChannel(`ludo_3d_sync_${activeRoomCode}`) : null;
+        if (syncChannel) {
+          syncChannel.onmessage = (ev) => {
+            if (markSeenPacket(ev.data)) return;
+            handleAdminIncomingPacket(ev.data);
+          };
+        }
+        connectPublicRoomBridge(activeRoomCode, handleAdminIncomingPacket);
       }
+
+      window.addEventListener('storage', (ev) => {
+        if (ev.key === LS_STATE_KEY && ev.newValue) {
+          try {
+            const parsed = JSON.parse(ev.newValue);
+            if (parsed && parsed._seq && parsed._seq !== lastRenderedLsStateId) {
+              lastRenderedLsStateId = parsed._seq;
+              if (markSeenPacket(parsed)) return;
+              handleAdminIncomingPacket(parsed);
+            }
+          } catch (e) {}
+        }
+      });
+      setInterval(() => {
+        try {
+          const raw = localStorage.getItem(LS_STATE_KEY);
+          if (!raw) return;
+          const parsed = JSON.parse(raw);
+          if (parsed && parsed._seq && parsed._seq !== lastRenderedLsStateId) {
+            lastRenderedLsStateId = parsed._seq;
+            if (markSeenPacket(parsed)) return;
+            handleAdminIncomingPacket(parsed);
+          }
+        } catch (e) {}
+      }, 450);
+
+      bindAdminListenersForRoom();
+      if (AUTO_RELAY_URL) connectCustomRelay(AUTO_RELAY_URL, handleAdminIncomingPacket);
+      sendAdminCmd('REQUEST_SYNC');
+
+      document.getElementById('admin-btn-room').addEventListener('click', () => {
+        const nextRoom = (roomInput.value || '').trim();
+        if (!nextRoom) return;
+        activeRoomCode = nextRoom;
+        localStorage.setItem('ludo_3d_room_code', activeRoomCode);
+        bindAdminListenersForRoom();
+        sendAdminCmd('REQUEST_SYNC');
+        appendAdminLog(`🌐 Room diubah ke "${activeRoomCode}". Pastikan URL TikTok Studio memakai ?room=${encodeURIComponent(activeRoomCode)}`);
+      });
 
       document.getElementById('admin-btn-ping').addEventListener('click', () => sendAdminCmd('REQUEST_SYNC'));
 
@@ -514,7 +719,6 @@
         input.value = '';
       });
 
-      // WebSocket IndoFinity / TikFinity Listener
       let adminSocket = null;
       document.getElementById('admin-btn-ws').addEventListener('click', () => {
         const url = document.getElementById('admin-ws-url').value.trim();
@@ -543,20 +747,7 @@
               if (evType === 'chat') {
                 sendAdminCmd('CHAT', { user: sender, msg: data.comment || data.message || '' });
               } else if (evType === 'gift') {
-                const gName = String(data.giftName || '').toUpperCase();
-                const diamonds = Number(data.diamondCount || 1);
-                const repeat = Number(data.repeatCount || 1);
-                const totalCoins = diamonds * repeat;
-
-                let skill = 'SNIPE_NEAR';
-                let count = Math.max(1, repeat);
-                if (totalCoins >= 2000 || gName.includes('TIKTOK UNIVERSE') || gName.includes('PEGASUS')) { skill = 'GOD_SHIELD_20X'; count = 1; }
-                else if (totalCoins >= 1000 || gName.includes('UNIVERSE') || gName.includes('LION') || gName.includes('SINGA')) { skill = 'PLUS_10_PTS'; count = 1; }
-                else if (totalCoins >= 100 || gName.includes('GALAXY') || gName.includes('WHALE') || gName.includes('PAUS')) { skill = 'KIAMAT'; count = 1; }
-                else if (totalCoins >= 20 || gName.includes('CAP') || gName.includes('TOPI') || gName.includes('HAND HEART')) { skill = 'WIPE_TEAM'; count = 1; }
-                else if (totalCoins >= 10 || gName.includes('DOUGHNUT') || gName.includes('DONAT') || gName.includes('PERFUME')) { skill = 'BOMB_BASE'; count = 1; }
-                else if (totalCoins >= 5 || gName.includes('COFFEE') || gName.includes('KOPI') || gName.includes('FINGER HEART')) { skill = 'UFO_SCRAMBLE'; count = 1; }
-
+                const { skill, count } = parseGiftTierFromPayload(data);
                 sendAdminCmd('GIFT', { user: sender, skill, count });
               }
             } catch (err) {}
@@ -579,7 +770,6 @@
     if (IS_ADMIN_WINDOW) {
       window.onload = initAdminWindow;
     } else {
-      // --- 4A. Inisialisasi Renderer, Scene, & Pencahayaan ---
       const stage = document.getElementById('stream-stage');
       const container = document.getElementById('three-container');
       const overlay2D = document.getElementById('overlay-2d');
@@ -612,7 +802,6 @@
       dirLight.position.set(16, 36, 18);
       scene.add(dirLight);
 
-      // --- 4B. Background Tema Santai (Berganti Tiap Ronde) ---
       const envGroup = new THREE.Group();
       scene.add(envGroup);
 
@@ -714,7 +903,6 @@
         }
       }
 
-      // --- 4C. Geometri Papan Ludo 52-Tile Warna Solid ---
       const TEAMS = [
         { id: 0, name: 'Merah', hex: '#ef4444', color: 0xef4444, startIdx: 0 },
         { id: 1, name: 'Biru', hex: '#2563eb', color: 0x2563eb, startIdx: 13 },
@@ -971,11 +1159,11 @@
 
       let players = [];
       let teamScores = [0, 0, 0, 0];
-      const playerWinLeaderboard = new Map(); // normName -> { name, teamId, wins }
+      const playerWinLeaderboard = new Map();
       let currentTurnIndex = 0;
       let totalTurnsPlayed = 0;
       let turnsUntilEvent = EVENT_INTERVAL;
-      let turnPhase = 'WAITING_FOR_ROLL'; // WAITING_FOR_ROLL | ROLLING | PRE_MOVE_FOCUS | MOVING | EVENT_ANIMATING | NEXT_TURN_DELAY | MATCH_OVER
+      let turnPhase = 'WAITING_FOR_ROLL';
       let phaseTimer = 1.2;
       let diceValue = 1;
       let moveStepsLeft = 0;
@@ -983,20 +1171,20 @@
       const hopStartPos = new THREE.Vector3();
       const hopEndPos = new THREE.Vector3();
 
-      let boardHazards = []; // Maks 5 event aktif (FIFO)
+      let boardHazards = [];
       let activeBullets = [];
       let effects = [];
       let pendingSkillQueue = [];
       const bananaCooldownBySender = new Map();
 
-      let cameraMode = 0; // 0: Dynamic Auto-Focus, 1: Locked Overview
+      let cameraMode = 0;
       const OVERVIEW_POS = new THREE.Vector3(0, 21.5, 19.5);
       const OVERVIEW_LOOK = new THREE.Vector3(0, 0, 0.8);
       const camCurrentPos = OVERVIEW_POS.clone();
       const camCurrentLook = OVERVIEW_LOOK.clone();
       let cameraHoldTimer = 0;
       const cameraHoldTarget = new THREE.Vector3();
-      let cameraCinematicMode = 'CLOSE'; // 'CLOSE' | 'WIDE_SHAKE'
+      let cameraCinematicMode = 'CLOSE';
       let screenShake = 0;
       let turnWatchdogId = null;
 
@@ -1039,7 +1227,7 @@
 
       // ========================================================================
       // [MODULE 7] SISTEM EVENT RANDOM & JEBAKAN PAPAN (MAKS 5 AKTIF)
-      // ========================================================================
+      // ==========================================================================
       function createHazardLabelElement(text, borderColor = '#facc15', textColor = '#fef08a') {
         const el = document.createElement('div');
         el.className = 'hazard-tag';
@@ -1791,7 +1979,6 @@
         updateTileClusters();
         processPendingSkillQueue();
 
-        // Jeda 1 detik setelah pion selesai jalan sebelum pindah giliran
         if (diceValue === 6) {
           turnPhase = 'WAITING_FOR_ROLL';
           phaseTimer = 1.25;
@@ -1916,7 +2103,6 @@
         const humanCount = players.filter(p => !p.isBot).length;
         const targetTotal = humanCount >= 5 ? 8 : 4;
 
-        // Hapus bot berlebih jika pemain asli turun kembali ke <= 4
         while (players.length > targetTotal) {
           let removeIdx = -1;
           for (let i = players.length - 1; i >= 0; i--) {
@@ -1929,7 +2115,6 @@
           players.splice(removeIdx, 1);
         }
 
-        // Isi slot kosong dengan Bot agar total selalu 4 atau 8 pemain (2 per tim)
         while (players.length < targetTotal) {
           const teamCounts = [0, 0, 0, 0];
           players.forEach(p => teamCounts[p.teamId]++);
@@ -2029,7 +2214,6 @@
           players.push(newPlayer);
           const pCode = `P${players.length}`;
 
-          // Jika baru 5 pemain asli, otomatis lengkapi 3 slot sisanya dengan Bot menjadi 8 slot
           syncRosterSlots();
           updateTileClusters();
           updatePlayerRosterStrip();
@@ -2176,14 +2360,13 @@
       }
 
       function pushLog(text) {
-        if (syncChannel) syncChannel.postMessage({ type: 'LOG_EVENT', text });
+        emitSyncPacket({ type: 'LOG_EVENT', text });
       }
 
       function broadcastStateToAdmin() {
-        if (!syncChannel) return;
         const curr = players[currentTurnIndex];
         const turnText = curr ? `Giliran: P${currentTurnIndex + 1} - ${curr.name}` : 'Giliran: -';
-        syncChannel.postMessage({
+        emitSyncPacket({
           type: 'STATE_SYNC',
           state: {
             turnText,
@@ -2341,7 +2524,7 @@
       }
 
       // ========================================================================
-      // [MODULE 12] PARSER KOMENTAR PENONTON & KONTROL TOMBOL
+      // [MODULE 12] PARSER KOMENTAR PENONTON, BRIDGE ADMIN, & KONTROL TOMBOL
       // ==========================================================================
       function handleViewerChat(rawUser, rawMsg) {
         const user = String(rawUser || '').trim();
@@ -2378,79 +2561,132 @@
         }
       }
 
-      if (syncChannel) {
-        syncChannel.onmessage = (ev) => {
-          const msg = ev.data || {};
-          if (msg.type !== 'ADMIN_CMD') return;
-          const data = msg.data || {};
-          switch (msg.cmd) {
-            case 'REQUEST_SYNC':
-              broadcastStateToAdmin();
-              break;
-            case 'CHAT':
-              handleViewerChat(data.user, data.msg);
-              break;
-            case 'QUICK_ROLL': {
-              const curr = players[currentTurnIndex];
-              if (curr && !curr.isBot) handleViewerChat(curr.name, 'r');
-              else {
-                const firstViewer = players.find(p => !p.isBot);
-                if (firstViewer) handleViewerChat(firstViewer.name, 'r');
-              }
-              break;
+      function handleAdminCommandMessage(msg) {
+        if (!msg || msg.type !== 'ADMIN_CMD') return;
+        const data = msg.data || {};
+        switch (msg.cmd) {
+          case 'REQUEST_SYNC':
+            broadcastStateToAdmin();
+            break;
+          case 'CHAT':
+            handleViewerChat(data.user, data.msg);
+            break;
+          case 'QUICK_ROLL': {
+            const curr = players[currentTurnIndex];
+            if (curr && !curr.isBot) handleViewerChat(curr.name, 'r');
+            else {
+              const firstViewer = players.find(p => !p.isBot);
+              if (firstViewer) handleViewerChat(firstViewer.name, 'r');
             }
-            case 'QUICK_BANANA': {
-              const targetIdx = players.findIndex((p, idx) => idx !== currentTurnIndex);
-              if (targetIdx !== -1) dropBananaPeelOnTarget(data.user || 'Penonton', targetIdx);
-              break;
-            }
-            case 'SIM_MISS': {
-              const vIdx = players.findIndex(p => !p.isBot);
-              if (vIdx !== -1) {
-                players[vIdx].rollCharges = 0;
-                players[vIdx].missedRolls++;
-                if (players[vIdx].missedRolls >= MAX_MISSED_TURNS) kickInactivePlayer(vIdx);
-                updatePlayerRosterStrip();
-                broadcastStateToAdmin();
-              }
-              break;
-            }
-            case 'GIFT':
-              triggerGiftSkill(data.user, data.skill, data.count || 1);
-              break;
-            case 'FORCE_EVENT':
-              spawnPersistentRandomEvent();
-              break;
-            case 'TOGGLE_CAM':
-              cameraMode = (cameraMode + 1) % 2;
-              break;
-            case 'RESET_MATCH':
-              initMatch();
-              break;
+            break;
           }
-        };
+          case 'QUICK_BANANA': {
+            const targetIdx = players.findIndex((p, idx) => idx !== currentTurnIndex);
+            if (targetIdx !== -1) dropBananaPeelOnTarget(data.user || 'Penonton', targetIdx);
+            break;
+          }
+          case 'SIM_MISS': {
+            const vIdx = players.findIndex(p => !p.isBot);
+            if (vIdx !== -1) {
+              players[vIdx].rollCharges = 0;
+              players[vIdx].missedRolls++;
+              if (players[vIdx].missedRolls >= MAX_MISSED_TURNS) kickInactivePlayer(vIdx);
+              updatePlayerRosterStrip();
+              broadcastStateToAdmin();
+            }
+            break;
+          }
+          case 'GIFT':
+            triggerGiftSkill(data.user, data.skill, data.count || 1);
+            break;
+          case 'FORCE_EVENT':
+            spawnPersistentRandomEvent();
+            break;
+          case 'TOGGLE_CAM':
+            cameraMode = (cameraMode + 1) % 2;
+            break;
+          case 'SET_HD':
+            hdBoostActive = typeof data.enabled === 'boolean' ? data.enabled : !hdBoostActive;
+            stage.classList.toggle('hd-crisp-mode', hdBoostActive);
+            handleResize();
+            break;
+          case 'SET_SOUND':
+            sfx.muted = typeof data.enabled === 'boolean' ? !data.enabled : !sfx.muted;
+            if (!sfx.muted) sfx.init();
+            break;
+          case 'RESET_MATCH':
+            initMatch();
+            break;
+        }
       }
 
-      document.getElementById('btn-open-admin').addEventListener('click', () => {
-        const adminUrl = `${window.location.pathname}?mode=admin`;
-        window.open(adminUrl, 'LudoAdminWindow', 'width=520,height=840');
+      if (syncChannel) {
+        syncChannel.onmessage = (ev) => {
+          if (markSeenPacket(ev.data)) return;
+          handleAdminCommandMessage(ev.data);
+        };
+      }
+      window.addEventListener('storage', (ev) => {
+        if (ev.key === LS_CMD_KEY && ev.newValue) {
+          try {
+            const parsed = JSON.parse(ev.newValue);
+            if (parsed && parsed._seq && parsed._seq !== lastProcessedLsCmdId) {
+              lastProcessedLsCmdId = parsed._seq;
+              if (markSeenPacket(parsed)) return;
+              handleAdminCommandMessage(parsed);
+            }
+          } catch (e) {}
+        }
       });
+      setInterval(() => {
+        try {
+          const raw = localStorage.getItem(LS_CMD_KEY);
+          if (!raw) return;
+          const parsed = JSON.parse(raw);
+          if (parsed && parsed._seq && parsed._seq !== lastProcessedLsCmdId) {
+            lastProcessedLsCmdId = parsed._seq;
+            if (markSeenPacket(parsed)) return;
+            handleAdminCommandMessage(parsed);
+          }
+        } catch (e) {}
+      }, 300);
 
-      document.getElementById('btn-hd-mode').addEventListener('click', (e) => {
-        hdBoostActive = !hdBoostActive;
-        stage.classList.toggle('hd-crisp-mode', hdBoostActive);
-        e.target.textContent = hdBoostActive ? '📺 HD' : '📺 SD';
-        e.target.className = hdBoostActive
-          ? 'bg-emerald-600 hover:bg-emerald-500 text-white px-1.5 py-0.5 rounded-md text-[8.5px] font-black'
-          : 'bg-white/15 hover:bg-white/25 text-gray-200 px-1.5 py-0.5 rounded-md text-[8.5px] font-black';
-        handleResize();
-      });
+      connectPublicRoomBridge(activeRoomCode, handleAdminCommandMessage);
+      if (AUTO_RELAY_URL) connectCustomRelay(AUTO_RELAY_URL, handleAdminCommandMessage);
 
-      document.getElementById('btn-sound').addEventListener('click', (e) => {
-        sfx.muted = !sfx.muted;
-        e.target.textContent = sfx.muted ? '🔇' : '🔊';
-        if (!sfx.muted) sfx.init();
-      });
+      function initDirectViewerWebSocket(wsUrl) {
+        if (!wsUrl) return;
+        const dot = document.getElementById('live-dot');
+        try {
+          const directWs = new WebSocket(wsUrl);
+          directWs.onopen = () => {
+            if (dot) dot.className = 'w-2 h-2 rounded-full bg-emerald-400 animate-ping flex-shrink-0';
+            pushActivityFeed('🔌', `Terhubung otomatis ke <span class="text-emerald-300 font-extrabold">IndoFinity LIVE</span>!`, 'border-emerald-400/80', 'rgba(10, 46, 36, 0.90)');
+            pushLog(`🔌 Browser Source terhubung langsung ke ${wsUrl}.`);
+          };
+          directWs.onmessage = (event) => {
+            try {
+              const payload = JSON.parse(event.data);
+              const evType = payload.event || payload.type;
+              const data = payload.data || payload;
+              const sender = data.nickname || data.uniqueId || data.username || '';
+              if (evType === 'chat') {
+                handleViewerChat(sender, data.comment || data.message || '');
+              } else if (evType === 'gift') {
+                const { skill, count } = parseGiftTierFromPayload(data);
+                triggerGiftSkill(sender, skill, count);
+              }
+            } catch (e) {}
+          };
+          directWs.onclose = () => {
+            if (dot) dot.className = 'w-2 h-2 rounded-full bg-amber-400 animate-pulse flex-shrink-0';
+            setTimeout(() => initDirectViewerWebSocket(wsUrl), 4000);
+          };
+        } catch (e) {}
+      }
+      if (AUTO_WS_URL) {
+        initDirectViewerWebSocket(AUTO_WS_URL);
+      }
 
       const SKILL_TICKER_ITEMS = [
         '🔫 1 Koin (Mawar): Tembak 1 pion lawan terdekat ke base',
@@ -2515,7 +2751,6 @@
       }
 
       function update(dt) {
-        // 1. Animasi Palang Kereta Berkedip
         boardHazards.forEach(h => {
           if (h.type === 'RAILWAY' && h.mesh && h.mesh.userData) {
             const ud = h.mesh.userData;
@@ -2528,7 +2763,6 @@
           }
         });
 
-        // 2. Animasi Pion Kepleset Pisang
         players.forEach(p => {
           if (p.slipAnimTimer > 0 && p.pawn && p.pawn.mesh) {
             p.slipAnimTimer -= dt;
@@ -2541,7 +2775,6 @@
           }
         });
 
-        // 3. Update Peluru Sniper
         for (let i = activeBullets.length - 1; i >= 0; i--) {
           const b = activeBullets[i];
           if (b.delay > 0) { b.delay -= dt; continue; }
@@ -2567,7 +2800,6 @@
           }
         }
 
-        // 4. Update Efek Event & Skill (Kereta, Kotak Misteri, UFO, Petir, Meteor)
         for (let i = effects.length - 1; i >= 0; i--) {
           const ef = effects[i];
           if (ef.type === 'TRAIN_PASS') {
@@ -2682,7 +2914,6 @@
           }
         }
 
-        // 5. Mesin Status Giliran (State Machine)
         if (turnPhase === 'MATCH_OVER') {
           phaseTimer -= dt;
           document.getElementById('restart-countdown').textContent = Math.max(1, Math.ceil(phaseTimer));
