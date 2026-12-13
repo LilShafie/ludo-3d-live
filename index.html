@@ -29,13 +29,13 @@
     #stream-stage {
       position: relative;
       width: 100vw;
-      max-width: 540px;
+      max-width: min(100vw, 56.25vh);
       height: 100vh;
-      max-height: 960px;
+      max-height: 100vh;
       aspect-ratio: 9 / 16;
       background: #87ceeb;
       overflow: hidden;
-      border-radius: 18px;
+      border-radius: 0;
       box-shadow: 0 0 60px rgba(0, 0, 0, 0.92), 0 0 0 1px rgba(255, 255, 255, 0.16);
     }
     #stream-stage.hd-crisp-mode {
@@ -62,25 +62,28 @@
       position: absolute;
       transform: translate(-50%, -100%);
       white-space: nowrap;
-      font-size: 9.5px;
-      font-weight: 800;
-      padding: 2px 6px;
-      border-radius: 7px;
-      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.85);
+      font-size: clamp(14px, 1.65vh, 26px);
+      font-weight: 900;
+      letter-spacing: 0.01em;
+      padding: 5px 12px;
+      border-radius: 10px;
+      border: 2px solid rgba(255, 255, 255, 0.9);
+      text-shadow: 0 1px 4px rgba(0, 0, 0, 0.95);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.92);
       transition: opacity 0.12s;
     }
     .hazard-tag {
       position: absolute;
       transform: translate(-50%, -100%);
       white-space: nowrap;
-      font-size: 9px;
-      font-weight: 800;
-      padding: 2px 6px;
-      border-radius: 6px;
-      background: rgba(15, 23, 42, 0.92);
-      border: 1px solid rgba(250, 204, 21, 0.75);
+      font-size: clamp(13px, 1.55vh, 24px);
+      font-weight: 900;
+      padding: 5px 12px;
+      border-radius: 9px;
+      background: rgba(15, 23, 42, 0.96);
+      border: 2px solid rgba(250, 204, 21, 0.9);
       color: #fef08a;
-      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.9);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.95);
       pointer-events: none;
     }
     .float-score {
@@ -88,8 +91,8 @@
       transform: translate(-50%, -100%);
       font-family: 'Fredoka', sans-serif;
       font-weight: 700;
-      font-size: 15px;
-      text-shadow: 0 2px 5px rgba(0, 0, 0, 0.95);
+      font-size: clamp(22px, 2.4vh, 40px);
+      text-shadow: 0 2px 8px rgba(0, 0, 0, 0.98);
       animation: floatUp 1.5s forwards ease-out;
     }
     @keyframes floatUp {
@@ -179,50 +182,50 @@
     <div id="three-container"></div>
     <div id="overlay-2d"></div>
 
-    <div class="absolute top-0 left-0 right-0 p-2 z-10 pointer-events-none flex flex-col gap-1.5">
-      <div class="glass-slim rounded-xl px-2.5 py-1.5 flex items-center justify-between shadow-lg">
-        <div class="flex items-center gap-1.5 min-w-0">
-          <span id="live-dot" class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse flex-shrink-0"></span>
-          <span id="active-turn-pill" class="text-[10px] font-extrabold text-white truncate">Giliran: P1 - Bot Merah</span>
+    <div class="absolute top-0 left-0 right-0 p-3.5 z-10 pointer-events-none flex flex-col gap-2.5">
+      <div class="glass-slim rounded-2xl px-4 py-3 flex items-center justify-between shadow-xl">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <span id="live-dot" class="w-3.5 h-3.5 rounded-full bg-emerald-400 animate-pulse flex-shrink-0"></span>
+          <span id="active-turn-pill" class="text-[clamp(16px,1.9vh,32px)] font-black text-white truncate">Giliran: P1 - Bot Merah</span>
         </div>
 
-        <div id="viewer-top-controls" class="flex items-center gap-1 pointer-events-auto flex-shrink-0">
-          <span id="scene-badge" class="hidden sm:inline-block bg-white/10 text-cyan-200 px-1.5 py-0.5 rounded-md text-[8.5px] font-bold">🏖️ Pantai</span>
-          <span id="event-countdown-pill" title="Giliran menuju Event Random" class="bg-purple-600/85 text-white px-1.5 py-0.5 rounded-md text-[8.5px] font-extrabold">⚡10</span>
-          <span id="hazard-count-pill" title="Event Aktif (Maks 5)" class="bg-amber-600/85 text-white px-1.5 py-0.5 rounded-md text-[8.5px] font-extrabold">⚠️0/5</span>
+        <div id="viewer-top-controls" class="flex items-center gap-2 pointer-events-auto flex-shrink-0">
+          <span id="scene-badge" class="hidden sm:inline-block bg-white/15 text-cyan-200 px-3 py-1.5 rounded-xl text-[clamp(13px,1.5vh,24px)] font-extrabold">🏖️ Pantai</span>
+          <span id="event-countdown-pill" title="Giliran menuju Event Random" class="bg-purple-600/95 text-white px-3 py-1.5 rounded-xl text-[clamp(13px,1.55vh,25px)] font-black">⚡10</span>
+          <span id="hazard-count-pill" title="Event Aktif (Maks 5)" class="bg-amber-600/95 text-white px-3 py-1.5 rounded-xl text-[clamp(13px,1.55vh,25px)] font-black">⚠️0/5</span>
         </div>
       </div>
 
-      <div id="player-roster-strip" class="flex flex-wrap items-center justify-center gap-1 px-0.5"></div>
+      <div id="player-roster-strip" class="flex flex-wrap items-center justify-center gap-2 px-0.5"></div>
       <div id="roll-prompt-slot" class="flex justify-center"></div>
       <div id="flash-banner-slot" class="flex flex-col items-center"></div>
 
-      <div class="flex flex-col items-start gap-1.5 px-0.5 mt-0.5 pointer-events-none">
-        <div id="top-winners-box" class="glass-slim rounded-xl px-2.5 py-1.5 border border-amber-400/40 shadow-lg w-[176px]">
-          <div class="flex items-center justify-between text-[8.5px] font-black text-amber-300 uppercase tracking-wider border-b border-white/10 pb-0.5 mb-1">
+      <div class="flex flex-col items-start gap-2.5 px-0.5 mt-0.5 pointer-events-none">
+        <div id="top-winners-box" class="glass-slim rounded-2xl px-4 py-3 border border-amber-400/60 shadow-xl w-[clamp(245px,28vh,430px)]">
+          <div class="flex items-center justify-between text-[clamp(13px,1.5vh,24px)] font-black text-amber-300 uppercase tracking-wider border-b border-white/15 pb-1.5 mb-2">
             <span>🏆 TOP 4 JUARA</span>
-            <span class="text-white/50">WIN</span>
+            <span class="text-white/70">WIN</span>
           </div>
-          <div id="top-winners-list" class="flex flex-col gap-0.5 text-[9px] font-extrabold text-white/90">
-            <div class="text-[8.5px] text-white/45 italic">Belum ada pemenang</div>
+          <div id="top-winners-list" class="flex flex-col gap-1.5 text-[clamp(14px,1.65vh,26px)] font-extrabold text-white/95">
+            <div class="text-[clamp(13px,1.45vh,22px)] text-white/60 italic">Belum ada pemenang</div>
           </div>
         </div>
 
-        <div id="activity-feed-stack" class="flex flex-col items-start gap-1 max-w-[92%]"></div>
+        <div id="activity-feed-stack" class="flex flex-col items-start gap-2 max-w-[96%]"></div>
       </div>
     </div>
 
-    <div id="center-spotlight-slot" class="absolute inset-x-3 top-[38%] -translate-y-1/2 z-20 pointer-events-none flex flex-col items-center justify-center"></div>
+    <div id="center-spotlight-slot" class="absolute inset-x-4 top-[39%] -translate-y-1/2 z-20 pointer-events-none flex flex-col items-center justify-center"></div>
 
-    <div id="viewer-bottom-hud" class="absolute left-2.5 bottom-2.5 right-2.5 pointer-events-none z-10">
-      <div class="glass-slim rounded-2xl px-3 py-1.5 shadow-xl border-white/15 flex flex-col gap-1">
-        <div class="flex items-center justify-between gap-1 text-[9.5px] font-extrabold text-white">
-          <span class="truncate">🎮 Ketik <span class="bg-emerald-500/30 border border-emerald-400/50 text-emerald-200 px-1 rounded">JOIN / IKUT</span> main</span>
-          <span class="text-white/30">•</span>
-          <span class="truncate">🍌 Ketik <span class="bg-amber-500/30 border border-amber-400/50 text-amber-200 px-1 rounded">p1 - p8</span> kepleset</span>
+    <div id="viewer-bottom-hud" class="absolute left-3.5 bottom-3.5 right-3.5 pointer-events-none z-10">
+      <div class="glass-slim rounded-2xl px-4 py-3 shadow-2xl border-white/25 flex flex-col gap-2">
+        <div class="flex items-center justify-between gap-2 text-[clamp(14px,1.7vh,28px)] font-black text-white">
+          <span class="truncate">🎮 Ketik <span class="bg-emerald-500/40 border border-emerald-400/70 text-emerald-200 px-2 py-0.5 rounded-lg">JOIN / IKUT</span> main</span>
+          <span class="text-white/40">•</span>
+          <span class="truncate">🍌 Ketik <span class="bg-amber-500/40 border border-amber-400/70 text-amber-200 px-2 py-0.5 rounded-lg">p1 - p8</span> kepleset</span>
         </div>
-        <div class="h-4 overflow-hidden flex items-center justify-center border-t border-white/10 pt-0.5">
-          <div id="skill-ticker-slot" class="text-[9.5px] font-extrabold text-amber-200 truncate text-center"></div>
+        <div class="min-h-[1.8em] overflow-hidden flex items-center justify-center border-t border-white/15 pt-2">
+          <div id="skill-ticker-slot" class="text-[clamp(14px,1.7vh,28px)] font-black text-amber-200 truncate text-center"></div>
         </div>
       </div>
     </div>
@@ -328,12 +331,14 @@
         <button onclick="sendAdminCmd('GIFT', { user: getAdminUser(), skill: 'PLUS_10_PTS', count: 1 })" class="bg-amber-500 hover:bg-amber-400 text-black py-1.5 px-1 rounded-lg">🏆 1000🪙 +10</button>
         <button onclick="sendAdminCmd('GIFT', { user: getAdminUser(), skill: 'GOD_SHIELD_20X', count: 1 })" class="bg-yellow-400 hover:bg-yellow-300 text-black py-1.5 px-1 rounded-lg font-black">👑 2000🪙 Kebal</button>
       </div>
-    <div class="glass-slim rounded-2xl p-2.5 grid grid-cols-5 gap-1.5 text-[9.5px] font-extrabold">
+    </div>
+    <div class="glass-slim rounded-2xl p-2.5 grid grid-cols-3 gap-1.5 text-[9.5px] font-extrabold">
       <button onclick="sendAdminCmd('FORCE_EVENT')" class="bg-purple-700 hover:bg-purple-600 py-2 px-1 rounded-xl">⚡ Event</button>
       <button onclick="sendAdminCmd('TOGGLE_CAM')" class="bg-white/15 hover:bg-white/25 py-2 px-1 rounded-xl">🎥 Kamera</button>
       <button id="admin-btn-hd" onclick="toggleAdminHdMode()" class="bg-emerald-700 hover:bg-emerald-600 py-2 px-1 rounded-xl">📺 HD: ON</button>
       <button id="admin-btn-sound" onclick="toggleAdminSoundMode()" class="bg-sky-700 hover:bg-sky-600 py-2 px-1 rounded-xl">🔊 Suara: ON</button>
-      <button onclick="sendAdminCmd('RESET_MATCH')" class="bg-red-700 hover:bg-red-600 py-2 px-1 rounded-xl">🔄 Reset</button>
+      <button onclick="sendAdminCmd('RESET_LEADERBOARD')" class="bg-amber-700 hover:bg-amber-600 py-2 px-1 rounded-xl">🏆 Reset LB</button>
+      <button onclick="sendAdminCmd('RESET_MATCH')" class="bg-red-700 hover:bg-red-600 py-2 px-1 rounded-xl">🔄 Reset Game</button>
     </div>
 
     <div class="glass-slim rounded-2xl p-2.5 flex-1 flex flex-col min-h-[120px]">
@@ -882,7 +887,7 @@
       const camera = new THREE.PerspectiveCamera(44, 9 / 16, 0.5, 500);
       const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
       let hdBoostActive = true;
-      renderer.setPixelRatio(Math.min(Math.max(window.devicePixelRatio || 1, 2), 2.5));
+      renderer.setPixelRatio(Math.min(Math.max(window.devicePixelRatio || 1, 2.5), 3.5));
       renderer.outputEncoding = THREE.sRGBEncoding;
       container.appendChild(renderer.domElement);
 
@@ -891,7 +896,7 @@
         if (rect.width > 0 && rect.height > 0) {
           camera.aspect = rect.width / rect.height;
           camera.updateProjectionMatrix();
-          const targetRatio = hdBoostActive ? Math.min(Math.max(window.devicePixelRatio || 1, 2), 2.5) : 1;
+          const targetRatio = hdBoostActive ? Math.min(Math.max(window.devicePixelRatio || 1, 2.5), 3.5) : 1.25;
           renderer.setPixelRatio(targetRatio);
           renderer.setSize(rect.width, rect.height);
         }
@@ -1738,17 +1743,20 @@
           if (p) {
             p.isImmune = true;
             p.winMultiplier = 20;
+            teamScores[p.teamId] += 20;
+            recordPlayerWin(p, 20);
             if (p.pawn && p.pawn.mesh && p.pawn.mesh.userData.shieldGroup) {
               p.pawn.mesh.userData.shieldGroup.visible = true;
             }
             updatePlayerRosterStrip();
+            broadcastStateToAdmin();
             sfx.playDivineFanfare();
             holdCameraAt(p.pawn.mesh.position, 3.8);
-            spawnFloatingPopup3D(p.pawn.mesh.position, '👑 KEBAL + 20X POIN!', true);
-            showFlashBanner(`👑 DEWA ${sender} AKTIFKAN KEBAL TOTAL + 20X POIN MENANG!`, 'from-yellow-400 via-amber-300 to-yellow-500');
-            showCenterSpotlight('GIFT DEWA (2000 KOIN)', `${formatActorTag(p)} <span class="text-yellow-300">KEBAL + 20X POIN!</span>`, `Kebal Event & Lawan Sepanjang Ronde!`, '#fde047');
-            pushActivityFeed('👑', `${formatActorTag(p)} memakai <span class="text-yellow-300 font-black">Skill 2000 Koin (Kebal + 20x Poin)</span>!`, 'border-yellow-400/90', 'rgba(60, 48, 8, 0.94)');
-            pushLog(`👑 ${sender} mengirim 2000 Koin (Kebal Total + 20x Poin Menang).`);
+            spawnFloatingPopup3D(p.pawn.mesh.position, '👑 KEBAL + 20 POIN!', true);
+            showFlashBanner(`👑 DEWA ${sender} AKTIFKAN KEBAL TOTAL + 20 POIN MENANG!`, 'from-yellow-400 via-amber-300 to-yellow-500');
+            showCenterSpotlight('GIFT DEWA (2000 KOIN)', `${formatActorTag(p)} <span class="text-yellow-300">KEBAL + 20 POIN!</span>`, `Masuk Top 4 Leaderboard (+20 WIN) & Kebal Ronde!`, '#fde047');
+            pushActivityFeed('👑', `${formatActorTag(p)} memakai <span class="text-yellow-300 font-black">Skill 2000 Koin (Kebal + 20 Poin)</span>!`, 'border-yellow-400/90', 'rgba(60, 48, 8, 0.94)');
+            pushLog(`👑 ${sender} mengirim 2000 Koin (+20 Poin Leaderboard & Kebal Total Tim ${TEAMS[p.teamId].name}).`);
           }
           return;
         }
@@ -2460,7 +2468,7 @@
         const idx = players.findIndex(pl => pl.id === player.id);
         const code = idx >= 0 ? `P${idx + 1}` : 'P?';
         const hex = (TEAMS[player.teamId] && TEAMS[player.teamId].hex) || '#ef4444';
-        return `<span class="px-1 rounded text-[9px] font-black text-white mr-1" style="background:${hex}">${code}</span><span class="font-extrabold text-white">${player.name}</span>`;
+        return `<span class="px-2 py-0.5 rounded text-[clamp(13px,1.45vh,23px)] font-black text-white mr-1" style="background:${hex}">${code}</span><span class="font-black text-white">${player.name}</span>`;
       }
 
       function pushLog(text) {
@@ -2497,18 +2505,18 @@
           .sort((a, b) => b.wins - a.wins)
           .slice(0, 4);
         if (entries.length === 0) {
-          listEl.innerHTML = '<div class="text-[8.5px] text-white/45 italic">Belum ada pemenang</div>';
+          listEl.innerHTML = '<div class="text-[clamp(13px,1.45vh,22px)] text-white/60 italic">Belum ada pemenang</div>';
           return;
         }
         const medals = ['🥇', '🥈', '🥉', '4.'];
         listEl.innerHTML = entries.map((e, i) => {
           const hex = (TEAMS[e.teamId] && TEAMS[e.teamId].hex) || '#facc15';
           return `
-            <div class="flex items-center justify-between gap-1">
-              <div class="flex items-center gap-1 truncate">
-                <span class="text-[9px]">${medals[i]}</span>
-                <span class="w-1.5 h-1.5 rounded-full flex-shrink-0" style="background:${hex}"></span>
-                <span class="truncate text-white font-bold">${e.name}</span>
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2 truncate">
+                <span class="text-[clamp(14px,1.6vh,25px)]">${medals[i]}</span>
+                <span class="w-2.5 h-2.5 rounded-full flex-shrink-0" style="background:${hex}"></span>
+                <span class="truncate text-white font-extrabold">${e.name}</span>
               </div>
               <span class="text-amber-300 font-black flex-shrink-0">${e.wins}x</span>
             </div>
@@ -2530,7 +2538,7 @@
         const slot = document.getElementById('flash-banner-slot');
         if (!slot) return;
         slot.innerHTML = `
-          <div class="flash-banner bg-gradient-to-r ${gradClass} text-white font-extrabold text-[10px] px-3 py-1 rounded-xl shadow-lg border border-white/30 text-center max-w-[94%]">
+          <div class="flash-banner bg-gradient-to-r ${gradClass} text-white font-black text-[clamp(14px,1.7vh,28px)] px-4 py-2 rounded-2xl shadow-xl border border-white/40 text-center max-w-[96%]">
             ${text}
           </div>
         `;
@@ -2540,21 +2548,21 @@
         const slot = document.getElementById('center-spotlight-slot');
         if (!slot) return;
         slot.innerHTML = `
-          <div class="center-spotlight-card rounded-2xl px-4 py-2.5 text-center max-w-[88%]" style="border-color:${borderHex}">
-            <div class="text-[8.5px] font-black uppercase tracking-widest text-amber-300">${kicker}</div>
-            <div class="font-game text-base font-bold text-white leading-tight mt-0.5">${titleHtml}</div>
-            <div class="text-[10px] font-bold text-slate-200 mt-0.5">${subText}</div>
+          <div class="center-spotlight-card rounded-3xl px-6 py-4 text-center max-w-[94%]" style="border-color:${borderHex}">
+            <div class="text-[clamp(13px,1.45vh,24px)] font-black uppercase tracking-widest text-amber-300">${kicker}</div>
+            <div class="font-game text-[clamp(22px,2.6vh,44px)] font-bold text-white leading-tight mt-1">${titleHtml}</div>
+            <div class="text-[clamp(14px,1.7vh,28px)] font-extrabold text-slate-200 mt-1.5">${subText}</div>
           </div>
         `;
       }
 
-      function pushActivityFeed(icon, htmlMsg, borderClass = 'border-white/20', bgRgba = 'rgba(15, 23, 42, 0.86)') {
+      function pushActivityFeed(icon, htmlMsg, borderClass = 'border-white/20', bgRgba = 'rgba(15, 23, 42, 0.90)') {
         const stack = document.getElementById('activity-feed-stack');
         if (!stack) return;
         const card = document.createElement('div');
-        card.className = `activity-toast rounded-xl px-2.5 py-1 border ${borderClass} text-[9.5px] font-bold text-white shadow-md flex items-center gap-1.5`;
+        card.className = `activity-toast rounded-xl px-3.5 py-2 border ${borderClass} text-[clamp(13.5px,1.6vh,26px)] font-extrabold text-white shadow-lg flex items-center gap-2.5`;
         card.style.background = bgRgba;
-        card.innerHTML = `<span class="toast-icon-anim text-xs flex-shrink-0">${icon}</span><span class="leading-snug">${htmlMsg}</span>`;
+        card.innerHTML = `<span class="toast-icon-anim text-[clamp(16px,1.9vh,30px)] flex-shrink-0">${icon}</span><span class="leading-snug">${htmlMsg}</span>`;
         stack.prepend(card);
         while (stack.children.length > 3) stack.removeChild(stack.lastChild);
         setTimeout(() => { if (card.parentNode) card.remove(); }, 4600);
@@ -2569,7 +2577,7 @@
         turnPill.textContent = `Giliran: P${currentTurnIndex + 1} - ${curr.name}`;
         if (!curr.isBot && curr.rollCharges <= 0 && turnPhase === 'WAITING_FOR_ROLL') {
           promptSlot.innerHTML = `
-            <div class="bg-rose-600/95 text-white font-black text-[10px] px-3 py-1 rounded-full shadow-lg border border-white/40 animate-bounce">
+            <div class="bg-rose-600/95 text-white font-black text-[clamp(14px,1.7vh,28px)] px-5 py-2 rounded-full shadow-xl border-2 border-white/70 animate-bounce">
               🎲 P${currentTurnIndex + 1} (${curr.name}) KETIK "R" / "ROLL" UNTUK KOCOK DADU!
             </div>
           `;
@@ -2583,15 +2591,15 @@
         if (!strip) return;
         strip.innerHTML = players.map((p, idx) => {
           const t = TEAMS[p.teamId];
-          const activeRing = idx === currentTurnIndex ? 'ring-2 ring-white scale-105' : 'opacity-90';
+          const activeRing = idx === currentTurnIndex ? 'ring-2 ring-white scale-105' : 'opacity-95';
           const badge = p.isBot ? 'BOT' : `⚡${p.rollCharges}/6`;
           const slip = p.slipTurns > 0 ? '🍌' : '';
           const crown = p.isImmune ? '👑' : '';
           return `
-            <div class="glass-slim rounded-lg px-1.5 py-0.5 flex items-center gap-1 text-[8.5px] font-extrabold text-white transition ${activeRing}">
-              <span class="px-1 rounded text-[8px] font-black" style="background:${t.hex}">P${idx + 1}</span>
-              <span class="truncate max-w-[58px]">${crown}${p.name}</span>
-              <span class="text-cyan-200 text-[8px]">${badge}${slip}</span>
+            <div class="glass-slim rounded-xl px-3 py-1.5 flex items-center gap-2 text-[clamp(13px,1.55vh,25px)] font-black text-white transition ${activeRing}">
+              <span class="px-2 py-0.5 rounded text-[clamp(12px,1.4vh,23px)] font-black" style="background:${t.hex}">P${idx + 1}</span>
+              <span class="truncate max-w-[115px]">${crown}${p.name}</span>
+              <span class="text-cyan-200 text-[clamp(12px,1.4vh,23px)]">${badge}${slip}</span>
             </div>
           `;
         }).join('');
@@ -2717,6 +2725,12 @@
           case 'SET_SOUND':
             sfx.muted = typeof data.enabled === 'boolean' ? !data.enabled : !sfx.muted;
             if (!sfx.muted) sfx.init();
+            break;
+          case 'RESET_LEADERBOARD':
+            playerWinLeaderboard.clear();
+            renderTopWinnersLeaderboard();
+            showFlashBanner('🏆 LEADERBOARD TOP 4 JUARA TELAH DI-RESET!', 'from-amber-600 via-yellow-500 to-amber-600');
+            pushLog('🏆 Admin mereset Top 4 Juara Leaderboard.');
             break;
           case 'RESET_MATCH':
             initMatch();
