@@ -365,6 +365,11 @@
     let publicBridgeSocket = null;
     let publicBridgeConnected = false;
     let bridgeIncomingHandler = null;
+    let bridgeBrokerIdx = 0;
+    const MQTT_BROKERS = [
+      'wss://broker.hivemq.com:8884/mqtt',
+      'wss://broker.emqx.io:8084/mqtt'
+    ];
     let lastProcessedLsCmdId = '';
     let lastRenderedLsStateId = '';
     const seenPacketIds = new Set();
@@ -389,6 +394,72 @@
         : 'text-[9px] px-2 py-0.5 rounded bg-slate-800 text-cyan-200 font-bold';
     }
 
+    // Minimal MQTT v3.1.1 over WebSocket framing so cross-app clients (TikTok Studio <-> Chrome) receive true pub/sub broadcasts
+    function buildMqttConnectPacket(clientId) {
+      const proto = [0x00, 0x04, 0x4d, 0x51, 0x54, 0x54, 0x04, 0x02, 0x00, 0x3c];
+      const cidBytes = new TextEncoder().encode(clientId);
+      const payload = [cidBytes.length >> 8, cidBytes.length & 0xff, ...cidBytes];
+      const remLen = proto.length + payload.length;
+      return new Uint8Array([0x10, remLen, ...proto, ...payload]);
+    }
+
+    function encodeMqttRemainingLength(len) {
+      const out = [];
+      do {
+        let byte = len % 128;
+        len = Math.floor(len / 128);
+        if (len > 0) byte |= 0x80;
+        out.push(byte);
+      } while (len > 0);
+      return out;
+    }
+
+    function buildMqttSubscribePacket(packetId, topic) {
+      const tBytes = new TextEncoder().encode(topic);
+      const body = [packetId >> 8, packetId & 0xff, tBytes.length >> 8, tBytes.length & 0xff, ...tBytes, 0x00];
+      return new Uint8Array([0x82, ...encodeMqttRemainingLength(body.length), ...body]);
+    }
+
+    function buildMqttPublishPacket(topic, messageStr) {
+      const tBytes = new TextEncoder().encode(topic);
+      const mBytes = new TextEncoder().encode(messageStr);
+      const body = [tBytes.length >> 8, tBytes.length & 0xff, ...tBytes, ...mBytes];
+      return new Uint8Array([0x30, ...encodeMqttRemainingLength(body.length), ...body]);
+    }
+
+    function parseMqttIncomingFrames(buf, onMessage) {
+      let offset = 0;
+      while (offset < buf.length) {
+        const header = buf[offset];
+        const pktType = header >> 4;
+        let multiplier = 1;
+        let remLen = 0;
+        let idx = offset + 1;
+        let byte = 0;
+        do {
+          if (idx >= buf.length) return;
+          byte = buf[idx++];
+          remLen += (byte & 127) * multiplier;
+          multiplier *= 128;
+        } while ((byte & 128) !== 0);
+
+        const frameEnd = idx + remLen;
+        if (frameEnd > buf.length) return;
+
+        if (pktType === 3) {
+          const topicLen = (buf[idx] << 8) | buf[idx + 1];
+          let payloadStart = idx + 2 + topicLen;
+          const qos = (header >> 1) & 0x03;
+          if (qos > 0) payloadStart += 2;
+          if (payloadStart <= frameEnd) {
+            const msgStr = new TextDecoder().decode(buf.subarray(payloadStart, frameEnd));
+            onMessage(msgStr);
+          }
+        }
+        offset = frameEnd;
+      }
+    }
+
     function connectPublicRoomBridge(roomCode, onPacket) {
       bridgeIncomingHandler = onPacket;
       if (publicBridgeSocket) {
@@ -398,32 +469,63 @@
       publicBridgeConnected = false;
       updateBridgeStatusBadge('Menghubungkan Room...', false);
 
-      // Uses free public WebSocket echo/pubsub room relay so Chrome Admin <-> TikTok Studio sync across apps
-      const endpoint = `wss://ws.ifelse.io/`;
+      const endpoint = MQTT_BROKERS[bridgeBrokerIdx % MQTT_BROKERS.length];
+      const topic = `ludo3d_tiktok_live/room/${roomCode}`;
+      const clientId = `ludo_${IS_ADMIN_WINDOW ? 'adm' : 'vwr'}_${Math.random().toString(36).slice(2, 10)}`;
+
       try {
-        const ws = new WebSocket(endpoint);
+        const ws = new WebSocket(endpoint, 'mqtt');
+        ws.binaryType = 'arraybuffer';
         publicBridgeSocket = ws;
+        let pingInterval = null;
+
         ws.onopen = () => {
-          publicBridgeConnected = true;
-          updateBridgeStatusBadge(`🟢 Room: ${roomCode}`, true);
+          ws.send(buildMqttConnectPacket(clientId));
+          setTimeout(() => {
+            if (ws.readyState === WebSocket.OPEN) {
+              ws.send(buildMqttSubscribePacket(1, topic));
+              publicBridgeConnected = true;
+              updateBridgeStatusBadge(`🟢 Room: ${roomCode}`, true);
+              if (IS_ADMIN_WINDOW) {
+                sendAdminCmd('REQUEST_SYNC');
+              } else if (typeof broadcastStateToAdmin === 'function') {
+                broadcastStateToAdmin();
+              }
+            }
+          }, 180);
+          pingInterval = setInterval(() => {
+            if (ws.readyState === WebSocket.OPEN) {
+              ws.send(new Uint8Array([0xc0, 0x00]));
+            }
+          }, 25000);
         };
+
         ws.onmessage = (ev) => {
           try {
-            const raw = typeof ev.data === 'string' ? ev.data : '';
-            if (!raw.startsWith('{')) return;
-            const env = JSON.parse(raw);
-            if (!env || env._room !== roomCode || !env.packet) return;
-            if (markSeenPacket(env.packet)) return;
-            if (bridgeIncomingHandler) bridgeIncomingHandler(env.packet);
+            if (!(ev.data instanceof ArrayBuffer)) return;
+            const bytes = new Uint8Array(ev.data);
+            parseMqttIncomingFrames(bytes, (msgStr) => {
+              try {
+                if (!msgStr.startsWith('{')) return;
+                const env = JSON.parse(msgStr);
+                if (!env || env._room !== roomCode || !env.packet) return;
+                if (markSeenPacket(env.packet)) return;
+                if (bridgeIncomingHandler) bridgeIncomingHandler(env.packet);
+              } catch (e) {}
+            });
           } catch (e) {}
         };
+
         ws.onclose = () => {
+          if (pingInterval) clearInterval(pingInterval);
           publicBridgeConnected = false;
           updateBridgeStatusBadge('Reconnecting...', false);
           if (publicBridgeSocket === ws) {
-            setTimeout(() => connectPublicRoomBridge(activeRoomCode, bridgeIncomingHandler), 3500);
+            bridgeBrokerIdx++;
+            setTimeout(() => connectPublicRoomBridge(activeRoomCode, bridgeIncomingHandler), 2500);
           }
         };
+
         ws.onerror = () => {
           publicBridgeConnected = false;
         };
@@ -466,9 +568,11 @@
         }
       } catch (e) {}
 
-      if (publicBridgeSocket && publicBridgeSocket.readyState === WebSocket.OPEN) {
+      if (publicBridgeSocket && publicBridgeSocket.readyState === WebSocket.OPEN && publicBridgeConnected) {
         try {
-          publicBridgeSocket.send(JSON.stringify({ _room: activeRoomCode, packet: enriched }));
+          const topic = `ludo3d_tiktok_live/room/${activeRoomCode}`;
+          const payloadStr = JSON.stringify({ _room: activeRoomCode, packet: enriched });
+          publicBridgeSocket.send(buildMqttPublishPacket(topic, payloadStr));
         } catch (e) {}
       }
       if (customRelaySocket && customRelaySocket.readyState === WebSocket.OPEN) {
@@ -3036,6 +3140,7 @@
         initMatch();
         rotateSkillTicker();
         setInterval(rotateSkillTicker, 3300);
+        setInterval(() => broadcastStateToAdmin(), 2500);
         requestAnimationFrame(animate);
       };
     }
