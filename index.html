@@ -102,10 +102,8 @@
     }
 
     .glass-slim {
-      background: rgba(11, 16, 26, 0.78);
-      backdrop-filter: blur(8px);
-      -webkit-backdrop-filter: blur(8px);
-      border: 1px solid rgba(255, 255, 255, 0.16);
+      background: rgba(11, 16, 26, 0.88);
+      border: 1px solid rgba(255, 255, 255, 0.18);
     }
     @keyframes flashDrop {
       0% { transform: scale(0.84) translateY(-6px); opacity: 0; }
@@ -887,7 +885,7 @@
       const camera = new THREE.PerspectiveCamera(44, 9 / 16, 0.5, 500);
       const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
       let hdBoostActive = true;
-      renderer.setPixelRatio(Math.min(Math.max(window.devicePixelRatio || 1, 2.5), 3.5));
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.35));
       renderer.outputEncoding = THREE.sRGBEncoding;
       container.appendChild(renderer.domElement);
 
@@ -896,7 +894,8 @@
         if (rect.width > 0 && rect.height > 0) {
           camera.aspect = rect.width / rect.height;
           camera.updateProjectionMatrix();
-          const targetRatio = hdBoostActive ? Math.min(Math.max(window.devicePixelRatio || 1, 2.5), 3.5) : 1.25;
+          const baseDpr = Math.min(window.devicePixelRatio || 1, 1.5);
+          const targetRatio = hdBoostActive ? Math.max(baseDpr, 1.25) : 1.0;
           renderer.setPixelRatio(targetRatio);
           renderer.setSize(rect.width, rect.height);
         }
@@ -2606,69 +2605,100 @@
       }
 
       const tempProjVec = new THREE.Vector3();
+      let cachedStageRect = null;
+      function refreshStageRect() {
+        cachedStageRect = stage.getBoundingClientRect();
+      }
+      window.addEventListener('resize', refreshStageRect);
+
       function projectSingleElement(el, worldPos) {
-        const rect = stage.getBoundingClientRect();
+        if (!cachedStageRect) refreshStageRect();
+        const rect = cachedStageRect;
         tempProjVec.copy(worldPos);
         tempProjVec.project(camera);
         if (tempProjVec.z > 1 || tempProjVec.z < -1) {
-          el.style.opacity = '0';
+          if (el._lastVis !== false) {
+            el.style.opacity = '0';
+            el._lastVis = false;
+          }
           return;
         }
-        const x = (tempProjVec.x * 0.5 + 0.5) * rect.width;
-        const y = (-(tempProjVec.y * 0.5) + 0.5) * rect.height;
-        el.style.opacity = '1';
-        el.style.left = `${x}px`;
-        el.style.top = `${y}px`;
+        const x = Math.round((tempProjVec.x * 0.5 + 0.5) * rect.width);
+        const y = Math.round((-(tempProjVec.y * 0.5) + 0.5) * rect.height);
+        if (el._lastVis !== true) {
+          el.style.opacity = '1';
+          el._lastVis = true;
+        }
+        if (el._lastX !== x || el._lastY !== y) {
+          el._lastX = x;
+          el._lastY = y;
+          el.style.left = `${x}px`;
+          el.style.top = `${y}px`;
+        }
       }
 
       function updateProjected2DTags() {
         players.forEach((p, idx) => {
           if (!p.tagEl || !p.pawn || !p.pawn.mesh) return;
-          const crown = p.isImmune ? '👑' : '';
-          p.tagEl.textContent = `P${idx + 1} ${crown}${p.name}`;
-          projectSingleElement(p.tagEl, p.pawn.mesh.position.clone().add(new THREE.Vector3(0, 1.75, 0)));
+          const pCode = `P${idx + 1}`;
+          const prefix = p.isImmune ? '👑 ' : p.slipTurns > 0 ? '🍌 ' : '';
+          const nextLabel = `${prefix}${pCode} - ${p.name}`;
+          if (p.tagEl.textContent !== nextLabel) p.tagEl.textContent = nextLabel;
+
+          const worldPos = p.pawn.mesh.position.clone();
+          worldPos.y += 1.95;
+          projectSingleElement(p.tagEl, worldPos);
         });
 
         boardHazards.forEach(h => {
           if (!h.labelEl || !h.mesh) return;
-          projectSingleElement(h.labelEl, h.mesh.position.clone().add(new THREE.Vector3(0, 1.15, 0)));
+          const worldPos = h.mesh.position.clone();
+          worldPos.y += 1.35;
+          projectSingleElement(h.labelEl, worldPos);
         });
       }
 
       // ========================================================================
-      // [MODULE 12] PARSER KOMENTAR PENONTON, BRIDGE ADMIN, & KONTROL TOMBOL
-      // ==========================================================================
-      function handleViewerChat(rawUser, rawMsg) {
-        const user = String(rawUser || '').trim();
+      // [MODULE 12] PARSER KOMENTAR PENONTON & PERINTAH ADMIN
+      // ========================================================================
+      function handleViewerChat(senderName, rawMsg) {
+        if (turnPhase === 'MATCH_OVER') return;
+        const sender = String(senderName || '').trim();
         const msg = String(rawMsg || '').trim();
-        if (!user || !msg || isBotName(user)) return;
+        if (!sender || !msg || isBotName(sender)) return;
+
         const lower = msg.toLowerCase();
 
-        if (/^(join|ikut|main|gas|ikutan|masuk)\b/i.test(lower)) {
-          joinViewerToMatch(user);
+        // 1. Perintah bergabung (join / ikut / main / gas)
+        if (/^(join|ikut|main|gas|masuk)\b/i.test(lower)) {
+          joinViewerToMatch(sender);
           return;
         }
 
-        if (/^(r|roll|acak|kocok|putar)\b/i.test(lower)) {
-          let p = findViewerPlayerByName(user);
-          if (!p) p = joinViewerToMatch(user);
-          if (p) {
-            p.rollCharges = Math.min(MAX_ROLL_CHARGES, p.rollCharges + 3);
-            p.missedRolls = 0;
-            sfx.playCharge();
-            updatePlayerRosterStrip();
-            updateTurnHUD();
-            broadcastStateToAdmin();
-            pushLog(`🎲 ${user} mengisi charge dadu (${p.rollCharges}/${MAX_ROLL_CHARGES}).`);
+        // 2. Perintah sabotase kulit pisang (p1 - p8) dengan anti-spam 15 giliran
+        const bananaMatch = lower.match(/^(?:!|\/)?(?:pisang\s+)?p([1-8])\b/i);
+        if (bananaMatch) {
+          const targetIdx = parseInt(bananaMatch[1], 10) - 1;
+          if (targetIdx >= 0 && targetIdx < players.length) {
+            dropBananaPeelOnTarget(sender, targetIdx);
           }
           return;
         }
 
-        const pMatch = lower.match(/^(?:\/|!|pisang\s*)?p([1-8])\b/i);
-        if (pMatch) {
-          const slotIdx = parseInt(pMatch[1], 10) - 1;
-          if (slotIdx >= 0 && slotIdx < players.length) {
-            dropBananaPeelOnTarget(user, slotIdx);
+        // 3. Perintah kocok dadu / charge (r / roll / acak / kocok)
+        if (/^(r|roll|acak|kocok|dadu)\b/i.test(lower)) {
+          let p = findViewerPlayerByName(sender);
+          if (!p) p = joinViewerToMatch(sender);
+          if (!p) return;
+
+          p.missedRolls = 0;
+          if (p.rollCharges < MAX_ROLL_CHARGES) {
+            p.rollCharges = Math.min(MAX_ROLL_CHARGES, p.rollCharges + 3);
+            sfx.playCharge();
+            updateTurnHUD();
+            updatePlayerRosterStrip();
+            broadcastStateToAdmin();
+            pushLog(`🎲 ${sender} mengisi charge dadu (${p.rollCharges}/${MAX_ROLL_CHARGES}).`);
           }
         }
       }
