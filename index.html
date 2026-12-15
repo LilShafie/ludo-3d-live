@@ -1182,25 +1182,25 @@
         id: 0, name: 'Merah', hex: '#ef4444', color: 0xef4444, lightColor: 0xfca5a5,
         startIdx: 0,
         homeStretch: [[1, 7], [2, 7], [3, 7], [4, 7], [5, 7], [6, 7]],
-        baseSlots: [[2.1, 2.1], [3.9, 2.1], [2.1, 3.9], [3.9, 3.9]]
+        baseSlots: [[2.1, 3.0], [3.9, 3.0]]
       },
       {
         id: 1, name: 'Biru', hex: '#2563eb', color: 0x2563eb, lightColor: 0x93c5fd,
         startIdx: 13,
         homeStretch: [[7, 1], [7, 2], [7, 3], [7, 4], [7, 5], [7, 6]],
-        baseSlots: [[10.1, 2.1], [11.9, 2.1], [10.1, 3.9], [11.9, 3.9]]
+        baseSlots: [[10.1, 3.0], [11.9, 3.0]]
       },
       {
         id: 2, name: 'Hijau', hex: '#16a34a', color: 0x16a34a, lightColor: 0x86efac,
         startIdx: 26,
         homeStretch: [[13, 7], [12, 7], [11, 7], [10, 7], [9, 7], [8, 7]],
-        baseSlots: [[10.1, 10.1], [11.9, 10.1], [10.1, 11.9], [11.9, 11.9]]
+        baseSlots: [[10.1, 11.0], [11.9, 11.0]]
       },
       {
         id: 3, name: 'Kuning', hex: '#eab308', color: 0xeab308, lightColor: 0xfef08a,
         startIdx: 39,
         homeStretch: [[7, 13], [7, 12], [7, 11], [7, 10], [7, 9], [7, 8]],
-        baseSlots: [[2.1, 10.1], [3.9, 10.1], [2.1, 11.9], [3.9, 11.9]]
+        baseSlots: [[2.1, 11.0], [3.9, 11.0]]
       }
     ];
 
@@ -1253,7 +1253,7 @@
         team.baseSlots.forEach(([bx, bz]) => {
           const sp = gridToWorld(bx, bz);
           const pad = new THREE.Mesh(
-            new THREE.CylinderGeometry(0.45, 0.45, 0.08, 18),
+            new THREE.CylinderGeometry(0.55, 0.55, 0.09, 20),
             new THREE.MeshStandardMaterial({ color: team.color })
           );
           pad.position.set(sp.x, 0.24, sp.z);
@@ -1472,9 +1472,9 @@
     }
 
     // Rule: Always 4 players if <= 4 real viewers, or expand to 8 players (filled by bots) when >= 5 real viewers
-    function syncRosterSlots() {
+    function syncRosterSlots(forceEight = false) {
       const realPlayers = players.filter(p => !p.isBot);
-      const desiredTotal = realPlayers.length >= 5 ? 8 : 4;
+      const desiredTotal = (forceEight || realPlayers.length >= 5) ? 8 : 4;
 
       if (players.length < desiredTotal) {
         while (players.length < desiredTotal) {
@@ -2054,7 +2054,7 @@
       // Replace a bot slot first; if 4 real players already exist, expand to 8 slots!
       let targetIdx = players.findIndex(p => p.isBot);
       if (targetIdx === -1 && players.length < 8) {
-        syncRosterSlots();
+        syncRosterSlots(true);
         targetIdx = players.findIndex(p => p.isBot);
       }
 
